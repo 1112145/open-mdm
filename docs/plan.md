@@ -35,6 +35,8 @@ a merge never deletes a source record, so it can be split again.
 
 ## Phases
 
+The work items for each phase are in the [roadmap](../ROADMAP.md).
+
 | Phase | Delivers | Done when |
 | --- | --- | --- |
 | 0. Foundation (this repository) | Load, match, review, merge, split, search, web app, CI | Tests pass and the app runs from one command |

@@ -5,7 +5,8 @@ several source systems, finds the ones that describe the same thing, and keeps
 one trusted golden record for each.
 
 Status: early foundation. One domain (customer) works end to end. See the
-[build plan](docs/plan.md) for what comes next.
+[roadmap](ROADMAP.md) for what comes next and the [build plan](docs/plan.md) for
+the reasons behind it.
 
 ## What works today
 
