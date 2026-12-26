@@ -30,7 +30,8 @@ A steward can work a real customer file without help, and every action is tied t
 Load 10,000 records per second, and answer 99% of lookups in under 10 ms with 10 million records.
 
 Measured on a 4-core machine: about 7,100 records per second over the first
-million. See [performance](docs/performance.md).
+million, and lookups under 2 ms with 10 million records. Loading drops below
+1,000 per second once the database outgrows memory. See [performance](docs/performance.md).
 
 | Work item | Depends on |
 | --- | --- |

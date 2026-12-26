@@ -50,8 +50,8 @@ see the roadmap. The work items for each phase are in the [roadmap](../ROADMAP.m
 
 About 7,100 records per second on average for the first million, up from 530 in
 the foundation, on the same 4-core machine that also runs PostgreSQL. Lookups
-by id or email take about 1 ms or less at the 99th percentile. The goal of
-10,000 per second is met only for small databases on this machine. See
+by id or email take under 2 ms at the 99th percentile with 10 million records. The goal of
+10,000 per second is met only for small databases on this machine, and loading slows sharply once the database outgrows memory. See
 [performance](performance.md).
 
 ## CI

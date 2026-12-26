@@ -10,7 +10,7 @@ left and the [build plan](docs/plan.md) for the reasons behind it.
 
 ## What it does
 
-- **Load:** HTTP in batches or large files, and CSV import in the web app. Sending a record twice is harmless. About 7,000 records a second on a small server ([measurements](docs/performance.md)).
+- **Load:** HTTP in batches or large files, and CSV import in the web app. Sending a record twice is harmless. About 7,000 records a second for the first million on a small server ([measurements](docs/performance.md)).
 - **Match:** automatic merging on strong evidence, a review queue that explains each doubtful pair, Vietnamese accents, +84 numbers and typing mistakes.
 - **Trust:** golden records built field by field, showing which source supplied each value. Values that fail a check are reported, not used.
 - **Correct:** fix a value, split a wrong merge, map codes to a standard list. Matching never undoes a person's decision.
