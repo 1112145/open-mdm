@@ -55,7 +55,8 @@ with set-based steps. Search answered in 10 ms at the median and 16 ms at the
 
 Backend and web jobs run side by side, with cached dependencies. The container
 image builds only on `main`, after both pass. The target is under 3 minutes for
-a pull request.
+a pull request. The first run, with empty caches, took 1 minute 52 seconds for
+the slower of the two jobs.
 
 ## Risks
 
