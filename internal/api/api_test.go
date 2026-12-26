@@ -4,69 +4,91 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"sync"
 	"testing"
 	"testing/fstest"
 
-	"github.com/jackc/pgx/v5"
-
+	"github.com/1112145/open-mdm/internal/auth"
 	"github.com/1112145/open-mdm/internal/model"
 	"github.com/1112145/open-mdm/internal/store"
+	"github.com/1112145/open-mdm/internal/testdb"
 	"github.com/1112145/open-mdm/models"
 )
 
 type client struct {
-	t *testing.T
-	h http.Handler
+	t  *testing.T
+	h  http.Handler
+	st *store.Store
+	m  *Metrics
 }
 
-// newClient needs TEST_DATABASE_URL. It empties that database.
-func newClient(t *testing.T, token string) client {
+func openStore(t *testing.T) *store.Store {
 	t.Helper()
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("TEST_DATABASE_URL is not set")
-	}
 	loaded, err := model.Load(models.FS)
 	if err != nil {
 		t.Fatal(err)
 	}
-	st, err := store.Open(t.Context(), url, loaded)
+	st, err := store.Open(t.Context(), testdb.URL(t), loaded)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(st.Close)
-	conn, err := pgx.Connect(t.Context(), url)
+	return st
+}
+
+// newClient acts as an administrator on a database of its own.
+func newClient(t *testing.T) client {
+	t.Helper()
+	st := openStore(t)
+	a, err := auth.New(t.Context(), auth.Config{Insecure: true}, st)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = conn.Close(t.Context()) }()
-	if _, err := conn.Exec(t.Context(), `TRUNCATE golden_records, golden_history, source_records, match_keys, match_reviews`); err != nil {
-		t.Fatal(err)
+	m := NewMetrics(st)
+	return client{t, New(st, fstest.MapFS{"index.html": {Data: []byte("app")}}, a, m), st, m}
+}
+
+func (c client) send(r *http.Request, want int) *httptest.ResponseRecorder {
+	c.t.Helper()
+	w := httptest.NewRecorder()
+	c.h.ServeHTTP(w, r)
+	if w.Code != want {
+		c.t.Fatalf("%s %s: status %d, want %d: %s", r.Method, r.URL, w.Code, want, w.Body)
 	}
-	web := fstest.MapFS{"index.html": {Data: []byte("app")}}
-	return client{t, New(st, web, token)}
+	return w
 }
 
 func (c client) do(method, path string, body, out any, want int) {
 	c.t.Helper()
-	var buf bytes.Buffer
+	var in io.Reader = http.NoBody
 	if body != nil {
-		if err := json.NewEncoder(&buf).Encode(body); err != nil {
+		b, err := json.Marshal(body)
+		if err != nil {
 			c.t.Fatal(err)
 		}
+		in = bytes.NewReader(b)
 	}
-	w := httptest.NewRecorder()
-	c.h.ServeHTTP(w, httptest.NewRequest(method, path, &buf))
-	if w.Code != want {
-		c.t.Fatalf("%s %s: status %d, want %d: %s", method, path, w.Code, want, w.Body)
-	}
+	w := c.send(httptest.NewRequest(method, path, in), want)
 	if out != nil {
 		if err := json.Unmarshal(w.Body.Bytes(), out); err != nil {
 			c.t.Fatal(err)
+		}
+	}
+}
+
+// work runs the queued jobs.
+func (c client) work() {
+	c.t.Helper()
+	for {
+		busy, err := c.st.WorkOnce(c.t.Context())
+		if err != nil {
+			c.t.Fatal(err)
+		}
+		if !busy {
+			return
 		}
 	}
 }
@@ -99,7 +121,7 @@ func (c client) reviews() []store.ReviewItem {
 }
 
 func TestAutoMergeAndSurvivorship(t *testing.T) {
-	c := newClient(t, "")
+	c := newClient(t)
 	web := rec("web", "w1", attrs{"name": "Nguyen Van An", "email": "an@example.com", "phone": "+84901234567", "address": "Hà Nội"})
 	first := c.ingest(web)
 	second := c.ingest(rec("crm", "c1", attrs{"name": "Nguyễn Văn An", "email": "AN@example.com", "phone": "090 123 4567"}))
@@ -123,7 +145,7 @@ func TestAutoMergeAndSurvivorship(t *testing.T) {
 }
 
 func TestSearchFoldsAccents(t *testing.T) {
-	c := newClient(t, "")
+	c := newClient(t)
 	c.ingest(rec("crm", "1", attrs{"name": "Đặng Thị Hoa"}), rec("crm", "2", attrs{"name": "Lê Minh"}))
 	var out struct{ Items []store.Golden }
 	c.do("GET", "/api/v1/domains/customer/golden?q=dang+hoa", nil, &out, 200)
@@ -133,7 +155,7 @@ func TestSearchFoldsAccents(t *testing.T) {
 }
 
 func TestReviewMerge(t *testing.T) {
-	c := newClient(t, "")
+	c := newClient(t)
 	r := c.ingest(
 		rec("crm", "1", attrs{"name": "Nguyễn Văn An", "phone": "0901234567"}),
 		rec("erp", "2", attrs{"name": "Nguyễn Văn Anh", "phone": "0901234567"}))
@@ -154,7 +176,7 @@ func TestReviewMerge(t *testing.T) {
 }
 
 func TestSplitIsRemembered(t *testing.T) {
-	c := newClient(t, "")
+	c := newClient(t)
 	a := attrs{"name": "Trần Bình", "email": "binh@example.com", "phone": "0911111111"}
 	r := c.ingest(rec("crm", "1", a), rec("erp", "2", a))
 	if r[0].GoldenID != r[1].GoldenID {
@@ -175,7 +197,7 @@ func TestSplitIsRemembered(t *testing.T) {
 }
 
 func TestLateUpdateIsIgnored(t *testing.T) {
-	c := newClient(t, "")
+	c := newClient(t)
 	newer := rec("crm", "1", attrs{"name": "New"})
 	newer["updated_at"] = "2026-02-01T00:00:00Z"
 	older := rec("crm", "1", attrs{"name": "Old"})
@@ -188,7 +210,7 @@ func TestLateUpdateIsIgnored(t *testing.T) {
 }
 
 func TestConcurrentDuplicatesMerge(t *testing.T) {
-	c := newClient(t, "")
+	c := newClient(t)
 	var wg sync.WaitGroup
 	for i := range 8 {
 		wg.Go(func() {
@@ -214,7 +236,7 @@ func TestConcurrentDuplicatesMerge(t *testing.T) {
 }
 
 func TestInputErrors(t *testing.T) {
-	c := newClient(t, "")
+	c := newClient(t)
 	post := "/api/v1/domains/customer/records"
 	one := func(r map[string]any) any { return map[string]any{"records": []any{r}} }
 	c.do("POST", post, map[string]any{"records": []any{}}, nil, 400)
@@ -224,17 +246,10 @@ func TestInputErrors(t *testing.T) {
 	c.do("GET", "/api/v1/domains/planet/golden", nil, nil, 404)
 	c.do("GET", "/api/v1/golden/not-an-id", nil, nil, 404)
 	c.do("GET", "/api/v1/domains/customer/golden?after=x", nil, nil, 400)
-}
-
-func TestToken(t *testing.T) {
-	c := newClient(t, "secret")
-	c.do("GET", "/api/v1/models", nil, nil, 401)
+	c.do("GET", "/api/v1/domains/customer/golden?limit=0", nil, nil, 400)
+	c.do("GET", "/api/v1/domains/customer/lookup?source=crm", nil, nil, 400)
+	c.do("GET", "/api/v1/domains/customer/lookup?attribute=address&value=x", nil, nil, 422)
+	c.do("GET", "/api/v1/nothing", nil, nil, 404)
 	c.do("GET", "/healthz", nil, nil, 200)
-	r := httptest.NewRequest("GET", "/api/v1/models", nil)
-	r.Header.Set("Authorization", "Bearer secret")
-	w := httptest.NewRecorder()
-	c.h.ServeHTTP(w, r)
-	if w.Code != 200 {
-		t.Errorf("status %d with the right token", w.Code)
-	}
+	c.do("GET", "/readyz", nil, nil, 200)
 }

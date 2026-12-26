@@ -1,0 +1,106 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { api, count, isSteward, useTask, type CodeList, type Items } from './api'
+
+const { busy, error, run } = useTask()
+const lists = ref<CodeList[]>()
+const open = ref<CodeList>()
+const isNew = ref(false)
+const notice = ref('')
+const unmapped = computed(
+  () => open.value?.unmapped.filter((u) => !open.value?.mappings.some((m) => m.source === u.source && m.source_code === u.source_code)) ?? [],
+)
+
+const load = async () => {
+  lists.value = (await api<Items<CodeList>>('GET', '/code-lists')).items
+}
+void run(load)
+
+function edit(l?: CodeList) {
+  notice.value = ''
+  isNew.value = !l
+  open.value = l ? JSON.parse(JSON.stringify(l)) : { name: '', label: '', codes: [{ code: '', label: '' }], mappings: [], unmapped: [] }
+}
+const save = () =>
+  run(async () => {
+    const l = open.value
+    if (!l) return
+    if (isNew.value && lists.value?.some((x) => x.name === l.name)) throw new Error(`There is already a list called "${l.name}".`)
+    await api('PUT', `/code-lists/${encodeURIComponent(l.name)}`, { label: l.label, codes: l.codes, mappings: l.mappings })
+    notice.value = 'Saved. Records that use this list are being updated.'
+    open.value = undefined
+    await load()
+  })
+</script>
+
+<template>
+  <h1>Reference data</h1>
+  <p v-if="error" class="error" role="alert">{{ error }}</p>
+  <p v-if="notice" role="status">{{ notice }}</p>
+  <template v-if="!open">
+    <p v-if="lists && !lists.length">No code lists yet. A list holds the standard codes, such as countries, and how each source writes them.</p>
+    <div v-else-if="lists" class="scroll">
+      <table class="narrow">
+        <thead>
+          <tr>
+            <th>List</th>
+            <th class="number">Codes</th>
+            <th class="number">Mappings</th>
+            <th class="number">Codes without a mapping</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="l in lists" :key="l.name">
+            <td><button class="link" @click="edit(l)">{{ l.label }}</button></td>
+            <td class="number">{{ l.codes.length }}</td>
+            <td class="number">{{ l.mappings.length }}</td>
+            <td class="number">{{ l.unmapped.length }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <button v-if="isSteward" class="plain" @click="edit()">New code list</button>
+  </template>
+
+  <form v-else class="stack wide" @submit.prevent="save">
+    <fieldset class="bare" :disabled="!isSteward">
+      <div class="row">
+        <label>Label <input v-model.trim="open.label" required /></label>
+        <label>Name in the model <input v-model.trim="open.name" required pattern="[a-z][a-z0-9_]*" :disabled="!isNew" /></label>
+      </div>
+      <h2>Standard codes</h2>
+      <div v-for="(c, i) in open.codes" :key="i" class="row">
+        <label>Code <input v-model.trim="c.code" required /></label>
+        <label>Meaning <input v-model.trim="c.label" /></label>
+        <button type="button" class="link" @click="open.codes.splice(i, 1)">Remove</button>
+      </div>
+      <p><button type="button" class="plain" @click="open.codes.push({ code: '', label: '' })">Add code</button></p>
+      <h2>How sources write them</h2>
+      <p class="quiet">A source that already sends the standard code needs no mapping.</p>
+      <div v-for="(m, i) in open.mappings" :key="i" class="row">
+        <label>Source <input v-model.trim="m.source" required /></label>
+        <label>Its code <input v-model.trim="m.source_code" required /></label>
+        <label>
+          Standard code
+          <select v-model="m.code" required>
+            <option value="" disabled>Choose</option>
+            <option v-for="c in open.codes" :key="c.code" :value="c.code">{{ c.code }} {{ c.label }}</option>
+          </select>
+        </label>
+        <button type="button" class="link" @click="open.mappings.splice(i, 1)">Remove</button>
+      </div>
+      <p><button type="button" class="plain" @click="open.mappings.push({ source: '', source_code: '', code: '' })">Add mapping</button></p>
+      <template v-if="unmapped.length">
+        <h2>Waiting for a mapping</h2>
+        <ul>
+          <li v-for="u in unmapped" :key="`${u.source}/${u.source_code}`">
+            {{ u.source }} sends “{{ u.source_code }}” in {{ u.records === 1 ? 'one record' : `${count(u.records)} records` }}
+            <button type="button" class="link" @click="open.mappings.push({ source: u.source, source_code: u.source_code, code: '' })">Map it</button>
+          </li>
+        </ul>
+      </template>
+      <button v-if="isSteward" :disabled="busy">Save</button>
+    </fieldset>
+    <p><button type="button" class="plain" @click="open = undefined">Back to all lists</button></p>
+  </form>
+</template>

@@ -2,6 +2,7 @@ package match
 
 import (
 	"math"
+	"slices"
 	"testing"
 
 	"github.com/1112145/open-mdm/internal/model"
@@ -26,7 +27,7 @@ func TestNormalize(t *testing.T) {
 		{"phone", "0084901234567", "84901234567"},
 		{"phone", "", ""},
 	} {
-		if got := Normalize(c.kind, "84", c.in); got != c.want {
+		if got := Normalize(&model.Attribute{Normalizer: c.kind}, "84", c.in); got != c.want {
 			t.Errorf("Normalize(%s, %q) = %q, want %q", c.kind, c.in, got, c.want)
 		}
 	}
@@ -43,12 +44,84 @@ func TestJaroWinkler(t *testing.T) {
 	}
 }
 
-func TestKeysIgnoreNameOrder(t *testing.T) {
+func share(a, b []int64) bool {
+	return slices.ContainsFunc(a, func(k int64) bool { return slices.Contains(b, k) })
+}
+
+func TestKeys(t *testing.T) {
 	m := customer(t)
-	a := Keys(m, Prepare(m, map[string]string{"name": "Trần Thị Bình"}))
-	b := Keys(m, Prepare(m, map[string]string{"name": "Binh Tran Thi"}))
-	if a[0] != b[0] {
-		t.Errorf("keys differ: %q, %q", a[0], b[0])
+	for _, c := range []struct {
+		name string
+		a, b map[string]string
+		want bool
+	}{
+		{"typo in name and phone", map[string]string{"name": "Tran Thi Binh", "phone": "0901234567"},
+			map[string]string{"name": "Tran Thi Bnih", "phone": "0901234568"}, true},
+		{"typo in name and email", map[string]string{"name": "Tran Thi Binh", "email": "binhtran@example.com"},
+			map[string]string{"name": "Tran Thi Bnih", "email": "bnihtran@example.com"}, true},
+		{"strangers", map[string]string{"name": "Tran Thi Binh", "phone": "0901234567"},
+			map[string]string{"name": "Le Van Nam", "phone": "0987654321"}, false},
+	} {
+		if got := share(Keys(m, Prepare(m, c.a)), Keys(m, Prepare(m, c.b))); got != c.want {
+			t.Errorf("%s: share a key = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+func TestNameKeyIgnoresWordOrder(t *testing.T) {
+	m := customer(t)
+	if Key(m, "name", "tran thi binh") != Key(m, "name", "binh tran thi") {
+		t.Error("the keys differ")
+	}
+}
+
+func TestOneEdit(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		want bool
+	}{{"abcd", "abxd", true}, {"abcd", "acbd", true}, {"abcd", "abd", true}, {"abcd", "abcde", true},
+		{"abcd", "badc", false}, {"abcd", "ab", false}, {"abcd", "wxyz", false}, {"đaäb", "đäab", true}} {
+		if oneEdit(c.a, c.b) != c.want || oneEdit(c.b, c.a) != c.want {
+			t.Errorf("oneEdit(%q, %q) should be %v", c.a, c.b, c.want)
+		}
+	}
+}
+
+func TestIgnoreWords(t *testing.T) {
+	all, err := model.Load(models.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := all["supplier"]
+	a := Prepare(m, map[string]string{"name": "Công ty TNHH Minh Phát"})
+	b := Prepare(m, map[string]string{"name": "MINH PHAT CO., LTD"})
+	if a["name"] != "minh phat" || b["name"] != "minh phat" {
+		t.Errorf("got %q and %q", a["name"], b["name"])
+	}
+}
+
+func TestStatistical(t *testing.T) {
+	m := *customer(t)
+	m.Matching.Method = "statistical"
+	m.Matching.Statistical = &model.Statistical{Prior: 0.01, Auto: 0.99, Review: 0.5, Attributes: map[string]model.Level{
+		"name":  {M: [3]float64{0.8, 0.15, 0.05}, U: [3]float64{0.0001, 0.005, 0.9949}, Common: map[string]float64{"nguyen van an": 0.05}},
+		"phone": {M: [3]float64{0.8, 0.1, 0.1}, U: [3]float64{0.00001, 0.0001, 0.99989}},
+		"email": {M: [3]float64{0.8, 0.1, 0.1}, U: [3]float64{0.00001, 0.0001, 0.99989}},
+	}}
+	if err := m.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	s := func(a, b map[string]string) (float64, Decision) { return Score(&m, Prepare(&m, a), Prepare(&m, b)) }
+	if p, d := s(map[string]string{"name": "Tran Binh", "phone": "0901234567"}, map[string]string{"name": "Tran Binh", "phone": "0901234567"}); d != Auto {
+		t.Errorf("same name and phone: %v (%.4f)", d, p)
+	}
+	if _, d := s(map[string]string{"name": "Tran Binh"}, map[string]string{"name": "Tran Binh"}); d != NoMatch {
+		t.Error("one shared attribute must not be enough")
+	}
+	rare, _ := s(map[string]string{"name": "Tran Binh", "phone": "0901111111"}, map[string]string{"name": "Tran Binh", "phone": "0902222222"})
+	common, _ := s(map[string]string{"name": "Nguyen Van An", "phone": "0901111111"}, map[string]string{"name": "Nguyen Van An", "phone": "0902222222"})
+	if common >= rare {
+		t.Errorf("a common name counts for %.4f, a rare one for %.4f", common, rare)
 	}
 }
 

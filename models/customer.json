@@ -3,22 +3,24 @@
   "label": "Customer",
   "country_code": "84",
   "attributes": [
-    { "name": "name", "label": "Name", "normalizer": "name", "required": true, "survivorship": "most_recent" },
-    { "name": "email", "label": "Email", "normalizer": "email", "survivorship": "source_priority" },
-    { "name": "phone", "label": "Phone", "normalizer": "phone", "survivorship": "source_priority" },
-    { "name": "address", "label": "Address", "normalizer": "text", "survivorship": "most_recent" }
+    { "name": "name", "label": "Name", "normalizer": "name", "required": true, "survivorship": "most_recent", "max_length": 200 },
+    { "name": "email", "label": "Email", "normalizer": "email", "survivorship": "source_priority", "format": "email" },
+    { "name": "phone", "label": "Phone", "normalizer": "phone", "survivorship": "source_priority", "format": "phone" },
+    { "name": "address", "label": "Address", "normalizer": "text", "survivorship": "most_recent", "max_length": 500 }
   ],
   "source_priority": ["crm", "erp", "web"],
+  "links": [{ "name": "contact_of", "label": "Contact of", "to": "supplier" }],
   "matching": {
-    "blocking": ["name", "email", "phone"],
+    "blocking": ["email", "phone"],
+    "typo_blocking": { "name": "name", "with": ["email", "phone"] },
     "rules": [
       { "attribute": "name", "comparator": "jaro_winkler", "weight": 0.4 },
-      { "attribute": "email", "comparator": "exact", "weight": 0.35 },
-      { "attribute": "phone", "comparator": "exact", "weight": 0.25 }
+      { "attribute": "email", "comparator": "typo", "weight": 0.35 },
+      { "attribute": "phone", "comparator": "typo", "weight": 0.25 }
     ],
     "auto_threshold": 0.92,
     "auto_min_weight": 0.7,
-    "review_threshold": 0.6,
+    "review_threshold": 0.65,
     "review_min_weight": 0.5
   }
 }

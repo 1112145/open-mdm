@@ -1,0 +1,286 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import {
+  api, count, loadModels, modelOf, models, time, useTask, words,
+  type Attribute, type CodeList, type Effect, type Items, type ModelDefinition, type Rule,
+} from './api'
+
+const props = defineProps<{ domain: string }>()
+const router = useRouter()
+const { busy, error, run } = useTask()
+const model = ref<ModelDefinition>()
+const basedOn = ref(0)
+const effect = ref<Effect>()
+const checked = ref('') // the definition that the preview was made for
+const notice = ref('')
+const lists = ref<CodeList[]>([])
+const history = ref<{ version: number; actor: string; created_at: string; model: ModelDefinition }[]>([])
+
+const attribute = (): Attribute => ({ name: '', label: '', normalizer: 'text', survivorship: 'most_recent' })
+
+function open(definition: ModelDefinition) {
+  const m = JSON.parse(JSON.stringify(definition)) as ModelDefinition & { version?: number }
+  delete m.version
+  m.source_priority ??= []
+  m.matching.blocking ??= []
+  m.matching.rules ??= []
+  m.links ??= []
+  model.value = m
+  effect.value = undefined
+}
+async function load() {
+  lists.value = (await api<Items<CodeList>>('GET', '/code-lists')).items
+  if (!props.domain) {
+    open({
+      name: '', label: '', attributes: [{ ...attribute(), name: 'name', label: 'Name', normalizer: 'name', required: true }], source_priority: [],
+      matching: { blocking: ['name'], rules: [{ attribute: 'name', comparator: 'exact', weight: 1 }], auto_threshold: 0.95, auto_min_weight: 1, review_threshold: 0.8, review_min_weight: 0.5 },
+    })
+    return
+  }
+  const m = modelOf(props.domain)
+  if (!m) throw new Error('This domain does not exist.')
+  basedOn.value = m.version
+  open(m)
+  history.value = (await api<Items<(typeof history.value)[number]>>('GET', `/domains/${props.domain}/model/history`)).items
+}
+void run(load)
+
+const names = computed(() => model.value?.attributes.map((a) => a.name).filter(Boolean) ?? [])
+const statistical = computed(() => model.value?.matching.method === 'statistical')
+const definition = computed(() => JSON.stringify(model.value))
+
+function rename(a: Attribute, to: string) {
+  const g = model.value?.matching
+  const swap = (n: string) => (n === a.name ? to : n)
+  if (g && a.name) {
+    g.blocking = (g.blocking ?? []).map(swap)
+    for (const r of g.rules ?? []) r.attribute = swap(r.attribute)
+    if (g.typo_blocking) g.typo_blocking = { name: swap(g.typo_blocking.name), with: g.typo_blocking.with.map(swap) }
+  }
+  a.name = to
+}
+function remove(a: Attribute) {
+  const m = model.value
+  if (!m) return
+  m.attributes = m.attributes.filter((x) => x !== a)
+  const g = m.matching
+  g.blocking = (g.blocking ?? []).filter((n) => n !== a.name)
+  g.rules = (g.rules ?? []).filter((r) => r.attribute !== a.name)
+  if (g.typo_blocking) {
+    g.typo_blocking.with = g.typo_blocking.with.filter((n) => n !== a.name)
+    if (g.typo_blocking.name === a.name || !g.typo_blocking.with.length) delete g.typo_blocking
+  }
+}
+const rule = (a: Attribute) => model.value?.matching.rules?.find((r) => r.attribute === a.name)
+function compare(a: Attribute, comparator: string) {
+  const g = model.value?.matching
+  if (!g) return
+  const rules: Rule[] = g.rules ?? []
+  const old = rules.find((r) => r.attribute === a.name)
+  if (!comparator) g.rules = rules.filter((r) => r !== old)
+  else if (old) old.comparator = comparator
+  else g.rules = [...rules, { attribute: a.name, comparator, weight: 0.2 }]
+}
+function block(a: Attribute, on: boolean) {
+  const g = model.value?.matching
+  if (g) g.blocking = [...(g.blocking ?? []).filter((n) => n !== a.name), ...(on ? [a.name] : [])]
+}
+const input = (e: Event) => (e.target as HTMLInputElement).value
+const ticked = (e: Event) => (e.target as HTMLInputElement).checked
+
+const preview = () =>
+  run(async () => {
+    const text = definition.value
+    effect.value = await api<Effect>('POST', `/domains/${model.value?.name}/model/preview`, { model: model.value, based_on: basedOn.value })
+    checked.value = text
+  })
+const save = () =>
+  run(async () => {
+    const name = model.value?.name ?? ''
+    if (!props.domain && models.value.some((m) => m.name === name)) throw new Error(`There is already a domain called "${name}".`)
+    await api('PUT', `/domains/${name}/model`, { model: model.value, based_on: basedOn.value })
+    await loadModels()
+    if (!props.domain) {
+      await router.push(`/d/${name}`)
+      return
+    }
+    await load()
+    notice.value = 'Saved. All records are being matched again; follow it under Jobs.'
+  })
+const outcomes: Record<string, string> = { auto: 'merge', review: 'ask a person', none: 'keep apart' }
+const move = (m: string) =>
+  m
+    .split(' > ')
+    .map((d) => outcomes[d] ?? d)
+    .join(' before, now ')
+</script>
+
+<template>
+  <h1>{{ domain ? `${model?.label ?? domain} model` : 'New domain' }}</h1>
+  <p v-if="error" class="error" role="alert">{{ error }}</p>
+  <p v-if="notice" role="status">{{ notice }}</p>
+  <form v-if="model" class="stack wide" @submit.prevent="preview">
+    <div class="row">
+      <label>Label <input v-model.trim="model.label" required /></label>
+      <label>Name in the API <input v-model.trim="model.name" required pattern="[a-z][a-z0-9_]*" :disabled="!!domain" /></label>
+      <label>Country calling code <input v-model.trim="model.country_code" inputmode="numeric" pattern="\d{0,3}" placeholder="84" /></label>
+      <label>
+        Sources, most trusted first
+        <input :value="model.source_priority?.join(', ')" placeholder="crm, erp" @change="model.source_priority = words(input($event))" />
+      </label>
+    </div>
+
+    <h2>Attributes</h2>
+    <fieldset v-for="(a, i) in model.attributes" :key="i">
+      <legend>{{ a.label || 'New attribute' }}</legend>
+      <div class="row">
+        <label>Label <input v-model.trim="a.label" required /></label>
+        <label>Name in the API <input :value="a.name" required pattern="[a-z][a-z0-9_]*" @change="rename(a, input($event).trim())" /></label>
+        <label>
+          Kind
+          <select v-model="a.normalizer">
+            <option value="text">Text</option>
+            <option value="name">Name</option>
+            <option value="email">Email</option>
+            <option value="phone">Phone</option>
+            <option value="code">Code</option>
+          </select>
+        </label>
+        <label>
+          When sources differ
+          <select v-model="a.survivorship">
+            <option value="most_recent">Use the newest</option>
+            <option value="source_priority">Use the most trusted source</option>
+          </select>
+        </label>
+        <label>
+          Compare as
+          <select :value="rule(a)?.comparator ?? ''" @change="compare(a, input($event))">
+            <option value="">Not compared</option>
+            <option value="exact">Exact</option>
+            <option value="typo">One typo allowed</option>
+            <option value="jaro_winkler">Similar text</option>
+          </select>
+        </label>
+        <label v-if="rule(a) && !statistical">
+          Weight
+          <input :value="rule(a)?.weight" type="number" min="0.001" step="0.001" required @input="rule(a)!.weight = Number(input($event))" />
+        </label>
+      </div>
+      <div class="row checks">
+        <label class="tick"><input type="checkbox" :checked="a.required" @change="a.required = ticked($event) || undefined" /> Required</label>
+        <label class="tick"><input type="checkbox" :checked="model.matching.blocking?.includes(a.name)" @change="block(a, ticked($event))" /> Find duplicates and look up by it</label>
+      </div>
+      <details>
+        <summary>Checks</summary>
+        <div class="row">
+          <label>
+            Format
+            <select :value="a.format ?? ''" @change="a.format = input($event) || undefined">
+              <option value="">Any</option>
+              <option value="email">Email address</option>
+              <option value="phone">Phone number</option>
+              <option value="date">Date (2026-01-31)</option>
+            </select>
+          </label>
+          <label>Longest length <input :value="a.max_length" type="number" min="1" @change="a.max_length = Number(input($event)) || undefined" /></label>
+          <label>Pattern (regular expression) <input :value="a.pattern" @change="a.pattern = input($event) || undefined" /></label>
+          <label>
+            Allowed values, separated by commas
+            <input :value="a.allowed?.join(', ')" @change="a.allowed = words(input($event)).length ? words(input($event)) : undefined" />
+          </label>
+          <label>
+            Code list
+            <select :value="a.code_list ?? ''" @change="a.code_list = input($event) || undefined">
+              <option value="">None</option>
+              <option v-if="a.code_list && !lists.some((l) => l.name === a.code_list)" :value="a.code_list">{{ a.code_list }} (not created yet)</option>
+              <option v-for="l in lists" :key="l.name" :value="l.name">{{ l.label }}</option>
+            </select>
+          </label>
+          <label>
+            Words to ignore when comparing
+            <input :value="a.ignore_words?.join(', ')" placeholder="co, ltd" @change="a.ignore_words = words(input($event)).length ? words(input($event)) : undefined" />
+          </label>
+        </div>
+      </details>
+      <button v-if="model.attributes.length > 1" type="button" class="link" @click="remove(a)">Remove {{ a.label || 'attribute' }}</button>
+    </fieldset>
+    <p><button type="button" class="plain" @click="model.attributes.push(attribute())">Add attribute</button></p>
+
+    <h2>Merging</h2>
+    <p v-if="statistical && model.matching.statistical" class="quiet">
+      This domain uses the statistical method, trained on the Quality page. Probabilities needed:
+    </p>
+    <div v-if="statistical && model.matching.statistical" class="row">
+      <label>Merge from <input v-model.number="model.matching.statistical.auto" type="number" min="0.5" max="1" step="any" required /></label>
+      <label>Ask a person from <input v-model.number="model.matching.statistical.review" type="number" min="0.01" max="1" step="any" required /></label>
+      <label class="tick"><button type="button" class="plain" @click="model.matching.method = undefined">Use weights instead</button></label>
+    </div>
+    <div v-else class="row">
+      <label>Merge from score <input v-model.number="model.matching.auto_threshold" type="number" min="0.01" max="1" step="0.001" required /></label>
+      <label>with this much weight present <input v-model.number="model.matching.auto_min_weight" type="number" min="0" step="0.001" required /></label>
+      <label>Ask a person from score <input v-model.number="model.matching.review_threshold" type="number" min="0.01" max="1" step="0.001" required /></label>
+      <label>with this much weight present <input v-model.number="model.matching.review_min_weight" type="number" min="0" step="0.001" required /></label>
+    </div>
+    <label class="tick">
+      <input
+        type="checkbox"
+        :checked="!!model.matching.typo_blocking"
+        :disabled="names.length < 2"
+        @change="model.matching.typo_blocking = ticked($event) ? { name: names[0]!, with: names.slice(1, 2) } : undefined"
+      />
+      Also find duplicates whose keys contain a typo (slower loading)
+    </label>
+    <div v-if="model.matching.typo_blocking" class="row">
+      <label>
+        Same initials in
+        <select v-model="model.matching.typo_blocking.name"><option v-for="n in names" :key="n">{{ n }}</option></select>
+      </label>
+      <label>
+        and half of any of
+        <select v-model="model.matching.typo_blocking.with" multiple required><option v-for="n in names" :key="n">{{ n }}</option></select>
+      </label>
+    </div>
+
+    <h2>Links to other domains</h2>
+    <div v-for="(l, i) in model.links" :key="i" class="row">
+      <label>Label <input v-model.trim="l.label" required placeholder="Contact of" /></label>
+      <label>Name in the API <input v-model.trim="l.name" required pattern="[a-z][a-z0-9_]*" placeholder="contact_of" /></label>
+      <label>
+        Points to
+        <select v-model="l.to" required><option v-for="m in models" :key="m.name" :value="m.name">{{ m.label }}</option></select>
+      </label>
+      <button type="button" class="link" @click="model.links?.splice(i, 1)">Remove</button>
+    </div>
+    <p><button type="button" class="plain" @click="model.links?.push({ name: '', label: '', to: models[0]?.name ?? '' })">Add link</button></p>
+
+    <h2>Save</h2>
+    <template v-if="effect && checked === definition">
+      <p v-if="!effect.sampled">There are no records yet, so nothing changes for stored data.</p>
+      <template v-else>
+        <p>Checked on {{ count(effect.sampled) }} random records and the {{ count(effect.pairs) }} pairs they form:</p>
+        <ul>
+          <li v-if="!Object.keys(effect.moves).length">No pair would be decided differently.</li>
+          <li v-for="(n, m) in effect.moves" :key="m">{{ count(n) }} pairs: {{ move(String(m)) }}</li>
+          <li v-if="effect.new_issues">{{ count(effect.new_issues) }} values would no longer pass the checks.</li>
+          <li v-if="effect.fixed_issues">{{ count(effect.fixed_issues) }} values would pass the checks again.</li>
+        </ul>
+        <p class="quiet">Saving matches every record again in the background. Records already merged stay together unless a person splits them.</p>
+      </template>
+      <button type="button" :disabled="busy" @click="save">Save as version {{ basedOn + 1 }}</button>
+    </template>
+    <p v-else><button :disabled="busy">Preview the effect</button></p>
+  </form>
+
+  <template v-if="history.length">
+    <h2>Versions</h2>
+    <ol>
+      <li v-for="h in history" :key="h.version" :value="h.version">
+        {{ h.actor }}, <span class="quiet">{{ time(h.created_at) }}</span>
+        <button v-if="h.version !== basedOn" class="link" @click="open(h.model)">Open this version</button>
+      </li>
+    </ol>
+  </template>
+  <p v-if="domain"><RouterLink to="/new-domain">Create another domain</RouterLink></p>
+</template>

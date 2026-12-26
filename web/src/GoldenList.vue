@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { listGolden, message, models, time, type Golden } from './api'
+import { api, message, modelOf, time, type Golden } from './api'
 
 const props = defineProps<{ domain: string }>()
-const model = computed(() => models.value.find((m) => m.name === props.domain))
+const model = computed(() => modelOf(props.domain))
 const query = ref('')
 const items = ref<Golden[]>([])
 const next = ref('')
@@ -16,7 +16,8 @@ async function load(more = false) {
   loading.value = true
   error.value = ''
   try {
-    const page = await listGolden(props.domain, query.value, more ? next.value : '')
+    const q = new URLSearchParams({ q: query.value, after: more ? next.value : '' })
+    const page = await api<{ items: Golden[]; next: string }>('GET', `/domains/${props.domain}/golden?${q}`)
     if (call !== latest) return // a newer search has started
     items.value = more ? [...items.value, ...page.items] : page.items
     next.value = page.next
@@ -32,7 +33,7 @@ void load()
 <template>
   <h1>{{ model?.label ?? domain }} records</h1>
   <form role="search" @submit.prevent="load()">
-    <input v-model="query" type="search" aria-label="Search" placeholder="Name, email, phone or address" />
+    <input v-model="query" type="search" aria-label="Search" placeholder="Search any value" />
     <button>Search</button>
   </form>
   <p v-if="error" class="error" role="alert">{{ error }}</p>
@@ -42,7 +43,7 @@ void load()
       <thead>
         <tr>
           <th v-for="a in model?.attributes" :key="a.name">{{ a.label }}</th>
-          <th>Sources</th>
+          <th class="number">Sources</th>
           <th>Updated</th>
         </tr>
       </thead>
@@ -52,8 +53,8 @@ void load()
             <RouterLink v-if="i === 0" :to="`/golden/${g.id}`">{{ g.attributes[a.name] ?? g.id }}</RouterLink>
             <template v-else>{{ g.attributes[a.name] }}</template>
           </td>
-          <td>{{ g.source_count }}</td>
-          <td>{{ time(g.updated_at) }}</td>
+          <td class="number">{{ g.source_count }}</td>
+          <td class="nowrap">{{ time(g.updated_at) }}</td>
         </tr>
       </tbody>
     </table>

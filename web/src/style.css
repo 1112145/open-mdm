@@ -9,24 +9,57 @@
   font: 15px/1.5 system-ui, sans-serif;
 }
 body { margin: 0; }
-header { display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 12px 24px; border-bottom: 1px solid var(--line); }
-nav { display: flex; gap: 16px; }
-main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 12px 24px; border-bottom: 1px solid var(--line); }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+nav.end { margin-left: auto; }
+main { max-width: 1160px; margin: 0 auto; padding: 24px; }
 h1 { font-size: 22px; margin: 0 0 12px; }
 h2 { font-size: 17px; margin: 28px 0 8px; }
 a { color: var(--accent); }
 nav a { text-decoration: none; }
 nav a.router-link-exact-active { text-decoration: underline; text-underline-offset: 4px; }
+
 form { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-input { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; min-width: min(320px, 100%); box-sizing: border-box; }
-button { font: inherit; padding: 6px 14px; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent); color: var(--on-accent); cursor: pointer; margin-right: 8px; }
-button.plain { background: none; color: var(--accent); }
+form.stack { display: block; }
+form.stack > label:not(.tick), .row label:not(.tick) { display: block; margin-bottom: 12px; color: var(--quiet); }
+form.stack > label:not(.tick) > :is(input, select), .row label:not(.tick) > :is(input, select) { display: block; width: 100%; color: CanvasText; }
+form.stack:not(.wide) > label { max-width: 420px; }
+form.inline { margin: 0; flex-wrap: nowrap; align-items: center; }
+.row { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0 16px; align-items: end; }
+.row > button.link { justify-self: start; margin: 0 0 20px; }
+.checks { display: flex; gap: 20px; }
+.tick { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin: 0 0 16px; min-width: 0; }
+fieldset.bare { border: 0; padding: 0; margin: 0; }
+legend { font-weight: 600; padding: 0 6px; }
+details { margin: 4px 0 8px; }
+summary { cursor: pointer; margin-bottom: 8px; }
+
+input, select { font: inherit; padding: 6px 10px; min-height: 37px; border: 1px solid var(--line); border-radius: 6px; background: Field; color: FieldText; box-sizing: border-box; max-width: 100%; }
+form:not(.stack) input { min-width: min(300px, 100%); }
+form.inline input { min-width: 160px; }
+input[type='checkbox'] { min-height: 0; }
+input[type='file'] { border: 0; padding: 0; background: none; }
+button, a.button { font: inherit; padding: 6px 14px; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent); color: var(--on-accent); cursor: pointer; margin-right: 8px; text-decoration: none; display: inline-block; }
+button.plain, a.button.plain { background: none; color: var(--accent); }
+button.danger { background: var(--error); border-color: var(--error); color: light-dark(#fff, #2b0b08); }
+button.small { padding: 2px 10px; }
+button.link { background: none; border: 0; padding: 0; margin: 0 8px 0 6px; color: var(--accent); text-decoration: underline; }
+td button.link:first-child { margin-left: 0; }
 button:disabled { opacity: 0.5; cursor: default; }
+
 .scroll { overflow-x: auto; margin-bottom: 12px; }
 table { border-collapse: collapse; width: 100%; }
+table.narrow { width: auto; min-width: min(560px, 100%); }
 th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 thead th, tbody th { font-weight: 600; color: var(--quiet); }
+th.number, td.number { text-align: right; font-variant-numeric: tabular-nums; }
+.nowrap { white-space: nowrap; }
 td.used { background: var(--used); }
 article { margin-bottom: 32px; }
+progress { display: block; width: 120px; accent-color: var(--accent); }
+code { overflow-wrap: anywhere; }
+.notice { border: 1px solid var(--accent); border-radius: 8px; padding: 4px 16px 14px; }
+.center { text-align: center; padding: 48px 0; }
 .quiet { color: var(--quiet); }
 .error { color: var(--error); }

@@ -1,0 +1,28 @@
+{
+  "name": "supplier",
+  "label": "Supplier",
+  "country_code": "84",
+  "attributes": [
+    { "name": "name", "label": "Company name", "normalizer": "name", "required": true, "survivorship": "source_priority", "max_length": 300,
+      "ignore_words": ["công ty", "trách nhiệm hữu hạn", "tnhh", "một thành viên", "mtv", "cổ phần", "cp", "company", "limited", "co", "ltd", "jsc", "joint stock"] },
+    { "name": "tax_code", "label": "Tax code", "normalizer": "code", "survivorship": "source_priority", "pattern": "\\d{10}(-?\\d{3})?|\\d{12}" },
+    { "name": "address", "label": "Address", "normalizer": "text", "survivorship": "most_recent", "max_length": 500 },
+    { "name": "country", "label": "Country", "normalizer": "code", "survivorship": "source_priority", "code_list": "country" },
+    { "name": "email", "label": "Email", "normalizer": "email", "survivorship": "most_recent", "format": "email" },
+    { "name": "phone", "label": "Phone", "normalizer": "phone", "survivorship": "most_recent", "format": "phone" }
+  ],
+  "source_priority": ["erp"],
+  "matching": {
+    "blocking": ["name", "tax_code", "email", "phone"],
+    "rules": [
+      { "attribute": "name", "comparator": "jaro_winkler", "weight": 0.35 },
+      { "attribute": "tax_code", "comparator": "exact", "weight": 0.45 },
+      { "attribute": "email", "comparator": "exact", "weight": 0.1 },
+      { "attribute": "phone", "comparator": "exact", "weight": 0.1 }
+    ],
+    "auto_threshold": 0.9,
+    "auto_min_weight": 0.8,
+    "review_threshold": 0.7,
+    "review_min_weight": 0.45
+  }
+}
