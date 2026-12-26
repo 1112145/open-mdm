@@ -65,5 +65,5 @@ the slower of the two jobs.
 
 - **Wrong merges.** Automatic merging needs a high score and enough shared attributes. Weak evidence goes to review.
 - **Common Vietnamese names.** A name alone never merges or queues a pair.
-- **Two writers, one person.** Writers that share a match key wait for each other, so that two halves of a duplicate cannot slip past matching. Others run side by side.
+- **Two writers, one person.** Small writes that share a match key wait for each other, so that two halves of a duplicate cannot slip past matching; others run side by side. Large loads and deletions take turns within a domain.
 - **Personal data.** Access needs sign-in and a role, and records can be exported and erased. Backups still hold erased people until they expire.

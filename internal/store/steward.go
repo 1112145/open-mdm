@@ -104,7 +104,7 @@ func memberIDs(c *cluster) []int64 {
 // SetValue corrects one golden value by hand. A nil value removes the
 // correction, so that the sources decide again.
 func (s *Store) SetValue(ctx context.Context, goldenID, attribute string, value *string, actor string) error {
-	return s.onGolden(ctx, goldenID, actor, func(w *work, c *cluster) error {
+	return s.onGolden(ctx, goldenID, actor, false, func(w *work, c *cluster) error {
 		a, ok := w.m.Attribute(attribute)
 		if !ok {
 			return fmt.Errorf("%w: unknown attribute %q", ErrInvalid, attribute)
@@ -135,12 +135,12 @@ func (s *Store) SetValue(ctx context.Context, goldenID, attribute string, value 
 	})
 }
 
-func (s *Store) onGolden(ctx context.Context, goldenID, actor string, fn func(*work, *cluster) error) error {
+func (s *Store) onGolden(ctx context.Context, goldenID, actor string, exclusive bool, fn func(*work, *cluster) error) error {
 	entityType, err := s.typeOf(ctx, `SELECT entity_type FROM golden_records WHERE id = $1::uuid`, goldenID)
 	if err != nil {
 		return err
 	}
-	return s.run(ctx, entityType, actor, false, func(w *work) error {
+	return s.run(ctx, entityType, actor, exclusive, func(w *work) error {
 		if err := w.loadGolden(ctx, []string{goldenID}); err != nil {
 			return err
 		}
@@ -159,7 +159,8 @@ func (s *Store) DeleteSource(ctx context.Context, sourceRecordID int64, actor st
 	if err != nil {
 		return err
 	}
-	return s.run(ctx, entityType, actor, false, func(w *work) error {
+	// Exclusive, because a load may be comparing with this record right now.
+	return s.run(ctx, entityType, actor, true, func(w *work) error {
 		if err := w.load(ctx, []int64{sourceRecordID}); err != nil {
 			return err
 		}
@@ -179,6 +180,7 @@ func (s *Store) DeleteSource(ctx context.Context, sourceRecordID int64, actor st
 	})
 }
 
+// drop deletes source records. It needs an exclusive run.
 func (w *work) drop(ctx context.Context, ids []int64) error {
 	if _, err := w.tx.Exec(ctx, `DELETE FROM match_keys m USING source_records s
 		WHERE s.id = ANY($1) AND m.key = ANY(s.keys) AND m.source_record_id = s.id`, ids); err != nil {
@@ -198,7 +200,7 @@ func (w *work) drop(ctx context.Context, ids []int64) error {
 // golden record, corrections, and every history value they supplied, also in
 // golden records they were once merged into.
 func (s *Store) Erase(ctx context.Context, goldenID, actor string) error {
-	return s.onGolden(ctx, goldenID, actor, func(w *work, c *cluster) error {
+	return s.onGolden(ctx, goldenID, actor, true, func(w *work, c *cluster) error {
 		ids := memberIDs(c)
 		// Loads that are still running or keep refused rows.
 		if _, err := w.tx.Exec(ctx, `DELETE FROM job_rows j USING source_records s WHERE s.id = ANY($1)
