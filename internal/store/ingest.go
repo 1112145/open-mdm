@@ -379,6 +379,17 @@ func (w *work) candidates(ctx context.Context, recs []incoming) (map[int64]*cand
 	if len(ids) == 0 {
 		return stored, blocks, nil
 	}
+	// A large batch needs thousands of scattered rows. A bitmap scan fetches
+	// them from disk in parallel, an index scan one by one, which is about 20
+	// times slower once the table outgrows memory. The concurrency setting is 0
+	// on platforms that cannot do this.
+	large := len(ids) > 1000
+	if large {
+		if _, err := w.tx.Exec(ctx, `SELECT set_config('enable_indexscan', 'off', true),
+			CASE WHEN current_setting('effective_io_concurrency')::int > 0 THEN set_config('effective_io_concurrency', '200', true) END`); err != nil {
+			return nil, nil, err
+		}
+	}
 	rows, err = w.tx.Query(ctx, `SELECT id, clean FROM source_records WHERE id = ANY($1)`, ids)
 	if err != nil {
 		return nil, nil, err
@@ -390,6 +401,11 @@ func (w *work) candidates(ctx context.Context, recs []incoming) (map[int64]*cand
 	found, err := pgx.CollectRows(rows, pgx.RowToStructByPos[row])
 	if err != nil {
 		return nil, nil, err
+	}
+	if large {
+		if _, err := w.tx.Exec(ctx, `SET LOCAL enable_indexscan = on`); err != nil {
+			return nil, nil, err
+		}
 	}
 	parallel(len(found), func(i int) {
 		stored[found[i].ID].prepared = match.Prepare(w.m, found[i].Clean)

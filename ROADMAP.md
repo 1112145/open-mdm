@@ -69,4 +69,4 @@ A second domain goes live without code changes.
 1. [#1](https://github.com/1112145/open-mdm/issues/1): confirm the first domain, the source systems and the data volume.
 2. [#2](https://github.com/1112145/open-mdm/issues/2): decide who may see the repository, and the licence.
 3. [#3](https://github.com/1112145/open-mdm/issues/3): connect the real sign-in service. It is tested only against imitations so far.
-4. [#19](https://github.com/1112145/open-mdm/issues/19) and [#20](https://github.com/1112145/open-mdm/issues/20): label a sample of real data, and switch to the statistical method only if it does better there.
+4. After the first real load, label a sample on the Quality page, and switch to the statistical method only if the report shows that it does better on your data.
