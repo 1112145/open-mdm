@@ -175,6 +175,19 @@ func TestReviewMerge(t *testing.T) {
 	}
 }
 
+func TestReviewsFollowTheRecords(t *testing.T) {
+	c := newClient(t)
+	c.ingest(rec("crm", "1", attrs{"name": "Nguyễn Văn An", "phone": "0901234567"}),
+		rec("erp", "2", attrs{"name": "Nguyễn Văn Anh", "phone": "0901234567"}))
+	if n := len(c.reviews()); n != 1 {
+		t.Fatalf("want 1 pair, got %d", n)
+	}
+	c.ingest(rec("erp", "2", attrs{"name": "Nguyễn Văn Anh", "phone": "0987654321"}))
+	if n := len(c.reviews()); n != 0 {
+		t.Errorf("a pair that no longer shares a phone still waits: %d", n)
+	}
+}
+
 func TestSplitIsRemembered(t *testing.T) {
 	c := newClient(t)
 	a := attrs{"name": "Trần Bình", "email": "binh@example.com", "phone": "0911111111"}

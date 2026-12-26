@@ -292,8 +292,13 @@ func (w *work) process(ctx context.Context, recs []incoming, exclusive, again bo
 	}
 
 	reviews := map[[2]int64]float64{}
+	pairsOf := map[int64][][2]int64{}
 	for i := range recs {
 		r := &recs[i]
+		// Earlier records of the batch met the stored version of this one.
+		for _, p := range pairsOf[r.id] {
+			delete(reviews, p)
+		}
 		reason := "source " + r.Source + " updated"
 		if again {
 			reason = "matched again with new rules"
@@ -319,13 +324,18 @@ func (w *work) process(ctx context.Context, recs []incoming, exclusive, again bo
 				}
 				// A person kept part of these groups apart; ask, do not override.
 			}
-			reviews[[2]int64{min(mb.id, v.other), max(mb.id, v.other)}] = v.score
+			p := [2]int64{min(mb.id, v.other), max(mb.id, v.other)}
+			reviews[p] = v.score
+			pairsOf[v.other] = append(pairsOf[v.other], p)
 		}
 	}
 	if err := w.save(ctx); err != nil {
 		return err
 	}
 	if err := w.writeSources(ctx, recs); err != nil {
+		return err
+	}
+	if err := w.dropStaleReviews(ctx, recs, reviews); err != nil {
 		return err
 	}
 	return w.queueReviews(ctx, reviews)
@@ -539,6 +549,29 @@ func (w *work) writeLinks(ctx context.Context, recs []incoming, ids []int64) err
 	}
 	_, err := w.tx.CopyFrom(ctx, pgx.Identifier{"record_links"},
 		[]string{"from_id", "type", "to_type", "to_source", "to_source_id"}, pgx.CopyFromRows(links))
+	return err
+}
+
+// dropStaleReviews removes undecided pairs of changed records that no longer
+// look alike, because a value or a rule changed.
+func (w *work) dropStaleReviews(ctx context.Context, recs []incoming, reviews map[[2]int64]float64) error {
+	var ids, a, b []int64
+	for i := range recs {
+		if recs[i].known {
+			ids = append(ids, recs[i].id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	for p := range reviews {
+		a, b = append(a, p[0]), append(b, p[1])
+	}
+	_, err := w.tx.Exec(ctx, `DELETE FROM match_reviews r USING (
+			SELECT id FROM match_reviews WHERE status = 'pending' AND a_id = ANY($1)
+			UNION SELECT id FROM match_reviews WHERE status = 'pending' AND b_id = ANY($1)) x
+		WHERE r.id = x.id AND r.status = 'pending'
+			AND (r.a_id, r.b_id) NOT IN (SELECT * FROM unnest($2::bigint[], $3::bigint[]))`, ids, a, b)
 	return err
 }
 
