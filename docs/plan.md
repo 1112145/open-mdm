@@ -1,8 +1,8 @@
 # Build plan
 
 open-mdm collects records from many systems, matches the ones that describe the
-same thing, and publishes one trusted golden record for each. Version 1 covers
-customers end to end. Other domains follow as configuration.
+same thing, and publishes one trusted golden record for each. Customers and
+suppliers are included. Other domains follow as configuration.
 
 ## Choices
 
@@ -25,7 +25,7 @@ Measured on a 4-core Linux machine with a small test program:
 
 1. Save the source record under its source and source id. It is never lost in a merge.
 2. Normalize the values used for matching.
-3. Find candidates that share an email, phone or name key.
+3. Find candidates that share an email or phone, or parts of them when there is a typing mistake.
 4. Score each pair. Strong evidence merges, doubtful pairs wait for a steward, the rest stay apart.
 5. Build the golden record field by field, by source priority or by most recent value.
 6. Write a history entry if anything changed.
@@ -35,7 +35,8 @@ a merge never deletes a source record, so it can be split again.
 
 ## Phases
 
-The work items for each phase are in the [roadmap](../ROADMAP.md).
+The software for all phases is built. What is left needs real data and decisions;
+see the roadmap. The work items for each phase are in the [roadmap](../ROADMAP.md).
 
 | Phase | Delivers | Done when |
 | --- | --- | --- |
@@ -47,22 +48,22 @@ The work items for each phase are in the [roadmap](../ROADMAP.md).
 
 ## Speed today
 
-Loading 20,000 generated customer records in batches of 1,000 took 37.5
-seconds, about 530 records per second, with PostgreSQL on the same 4-core
-machine. Each record takes several database round trips; phase 2 replaces them
-with set-based steps. Search answered in 10 ms at the median and 16 ms at the
-99th percentile over 10,000 golden records.
+About 7,100 records per second on average for the first million, up from 530 in
+the foundation, on the same 4-core machine that also runs PostgreSQL. Lookups
+by id or email take about 1 ms or less at the 99th percentile. The goal of
+10,000 per second is met only for small databases on this machine. See
+[performance](performance.md).
 
 ## CI
 
 Backend and web jobs run side by side, with cached dependencies. The container
 image builds only on `main`, after both pass. The target is under 3 minutes for
-a pull request. The first run, with empty caches, took 1 minute 52 seconds for
+a pull request. A version tag publishes the image. The first run, with empty caches, took 1 minute 52 seconds for
 the slower of the two jobs.
 
 ## Risks
 
 - **Wrong merges.** Automatic merging needs a high score and enough shared attributes. Weak evidence goes to review.
 - **Common Vietnamese names.** A name alone never merges or queues a pair.
-- **One writer per domain.** Writes to a domain take turns so that matching stays correct. Phase 2 must lift this limit for high volume.
-- **Personal data.** Customer records need access control before real use. That is why phase 1 comes before speed work.
+- **Two writers, one person.** Writers that share a match key wait for each other, so that two halves of a duplicate cannot slip past matching. Others run side by side.
+- **Personal data.** Access needs sign-in and a role, and records can be exported and erased. Backups still hold erased people until they expire.

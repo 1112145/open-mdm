@@ -15,7 +15,8 @@ services:
     build: .
     environment:
       DATABASE_URL: postgres://postgres:mdm@db:5432/mdm
-      MDM_API_TOKEN: ${MDM_API_TOKEN:-}
+      # Everyone who can reach the port is an administrator. See docs/deployment.md.
+      MDM_INSECURE_NO_AUTH: "true"
     ports: ["127.0.0.1:8080:8080"]
     depends_on:
       db: { condition: service_healthy }

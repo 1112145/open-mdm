@@ -1,12 +1,11 @@
 # Roadmap
 
-Phase 0, the foundation, is done: loading, matching, review, merge, split,
-search, the web app and CI. The phases below run in order. The reasons behind
-them are in the [build plan](docs/plan.md).
+The software for all four phases is built. The items still open need something
+only the project's owner has: real data, a decision or an account. The reasons
+behind the phases are in the [build plan](docs/plan.md).
 
 Issue status lives on GitHub. This page shows the order of work and what each
-phase must prove. No dates are set, because the team and the first data source
-are not decided yet.
+phase must prove.
 
 ## [Phase 1: Safe with real data](https://github.com/1112145/open-mdm/milestone/1)
 
@@ -16,7 +15,7 @@ A steward can work a real customer file without help, and every action is tied t
 | --- | --- |
 | [#1](https://github.com/1112145/open-mdm/issues/1) Confirm the first domain, source systems and data volume |  |
 | [#2](https://github.com/1112145/open-mdm/issues/2) Decide on repository visibility and licence |  |
-| [#3](https://github.com/1112145/open-mdm/issues/3) Sign in with single sign-on (OpenID Connect) |  |
+| [#3](https://github.com/1112145/open-mdm/issues/3) Sign in with single sign-on (OpenID Connect or OAuth 2.0) |  |
 | [#4](https://github.com/1112145/open-mdm/issues/4) Add roles: viewer, steward and admin | [#3](https://github.com/1112145/open-mdm/issues/3) |
 | [#5](https://github.com/1112145/open-mdm/issues/5) Give each source system its own API key | [#4](https://github.com/1112145/open-mdm/issues/4) |
 | [#6](https://github.com/1112145/open-mdm/issues/6) Record who made each decision | [#3](https://github.com/1112145/open-mdm/issues/3) |
@@ -30,7 +29,8 @@ A steward can work a real customer file without help, and every action is tied t
 
 Load 10,000 records per second, and answer 99% of lookups in under 10 ms with 10 million records.
 
-Today: about 530 records per second on a 4-core machine.
+Measured on a 4-core machine: about 7,100 records per second over the first
+million. See [performance](docs/performance.md).
 
 | Work item | Depends on |
 | --- | --- |
@@ -64,8 +64,9 @@ A second domain goes live without code changes.
 | [#25](https://github.com/1112145/open-mdm/issues/25) Link records across domains | [#23](https://github.com/1112145/open-mdm/issues/23) |
 | [#26](https://github.com/1112145/open-mdm/issues/26) Edit domain models in the web app | [#23](https://github.com/1112145/open-mdm/issues/23), [#14](https://github.com/1112145/open-mdm/issues/14) |
 
-## Start here
+## What is left
 
 1. [#1](https://github.com/1112145/open-mdm/issues/1): confirm the first domain, the source systems and the data volume.
-2. [#3](https://github.com/1112145/open-mdm/issues/3): sign-in. Roles, audit and CSV import all build on it.
-3. [#8](https://github.com/1112145/open-mdm/issues/8) and [#11](https://github.com/1112145/open-mdm/issues/11) depend on nothing and can start at any time.
+2. [#2](https://github.com/1112145/open-mdm/issues/2): decide who may see the repository, and the licence.
+3. [#3](https://github.com/1112145/open-mdm/issues/3): connect the real sign-in service. It is tested only against imitations so far.
+4. [#19](https://github.com/1112145/open-mdm/issues/19) and [#20](https://github.com/1112145/open-mdm/issues/20): label a sample of real data, and switch to the statistical method only if it does better there.

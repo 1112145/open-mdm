@@ -20,6 +20,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
 
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /open-mdm /open-mdm
-ENV MDM_ADDR=:8080
+# Metrics are on 9090. Do not publish that port to the internet.
+ENV MDM_ADDR=:8080 MDM_METRICS_ADDR=:9090
 EXPOSE 8080
 ENTRYPOINT ["/open-mdm"]

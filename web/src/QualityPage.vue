@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { api, count, isAdmin, isSteward, percent, useTask, type Compare, type ModelDefinition, type Pair, type Quality } from './api'
+import { api, count, isAdmin, isSteward, loadModels, percent, useTask, type Compare, type ModelDefinition, type Pair, type Quality } from './api'
 import PairTable from './PairTable.vue'
 
 const props = defineProps<{ domain: string }>()
@@ -41,6 +41,7 @@ const apply = () =>
   run(async () => {
     const p = proposal.value
     await api('PUT', `/domains/${props.domain}/model`, { model: p?.model as ModelDefinition, based_on: p?.based_on })
+    await loadModels()
     notice.value = 'The new rules are in use. All records are being matched again; follow it under Jobs.'
     proposal.value = undefined
     await load()
@@ -73,7 +74,7 @@ const rules = computed(() => {
     <p v-if="!shown.current.labelled">Nothing is labelled yet. Label a sample to learn how well the rules work.</p>
     <template v-else>
       <p class="quiet">
-        Measured on {{ count(shown.current.labelled) }} {{ proposal ? 'pairs kept aside or labelled' : 'labelled pairs' }}, of which {{ count(shown.current.same) }} are the same.
+        Measured on {{ count(shown.current.labelled) }} labelled pairs, of which {{ count(shown.current.same) }} are the same.
         Pairs that share no key are never compared and are not counted.
       </p>
       <div class="scroll">

@@ -34,7 +34,7 @@ type Input struct {
 	Attributes map[string]string `json:"attributes"`
 	UpdatedAt  time.Time         `json:"updated_at,omitzero"`
 	// Links replaces the record's links; leave it out to keep them.
-	Links []LinkInput `json:"links,omitempty"`
+	Links []LinkInput `json:"links,omitzero"`
 }
 
 type Result struct {

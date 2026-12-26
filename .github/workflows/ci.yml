@@ -63,7 +63,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
-      # Builds to prove the image works; publishing comes with the first release.
+      # Builds to prove the image works. The release workflow publishes it.
       - uses: docker/build-push-action@v7
         with:
           context: .
