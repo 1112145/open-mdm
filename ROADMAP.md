@@ -1,8 +1,7 @@
 # Roadmap
 
-The software for all four phases is built. The items still open need something
-only the project's owner has: real data, a decision or an account. The reasons
-behind the phases are in the [build plan](docs/plan.md).
+The software for all four phases is built. What is still open needs real data.
+The reasons behind the phases are in the [build plan](docs/plan.md).
 
 Issue status lives on GitHub. This page shows the order of work and what each
 phase must prove.
@@ -67,7 +66,5 @@ A second domain goes live without code changes.
 
 ## What is left
 
-1. [#1](https://github.com/1112145/open-mdm/issues/1): confirm the first domain, the source systems and the data volume.
-2. [#2](https://github.com/1112145/open-mdm/issues/2): decide who may see the repository, and the licence.
-3. [#3](https://github.com/1112145/open-mdm/issues/3): connect the real sign-in service. It is tested only against imitations so far.
-4. After the first real load, label a sample on the Quality page, and switch to the statistical method only if the report shows that it does better on your data.
+1. [#1](https://github.com/1112145/open-mdm/issues/1): customers come first. Still to come are the source systems, their owners and the data volume. Until then `models/customer.json` keeps example sources.
+2. After the first real load, label a sample on the Quality page, and switch to the statistical method only if the report shows that it does better on your data.

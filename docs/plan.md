@@ -35,7 +35,7 @@ a merge never deletes a source record, so it can be split again.
 
 ## Phases
 
-The software for all phases is built. What is left needs real data and decisions;
+The software for all phases is built. What is left needs real data;
 see the roadmap. The work items for each phase are in the [roadmap](../ROADMAP.md).
 
 | Phase | Delivers | Done when |

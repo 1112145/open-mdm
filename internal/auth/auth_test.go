@@ -197,6 +197,15 @@ func TestOpenIDConnect(t *testing.T) {
 	a.want("/auth/login", 200, "hoa@example.com viewer")
 }
 
+// Microsoft Entra ID sends no email for accounts without a mailbox.
+func TestOpenIDConnectOtherEmailField(t *testing.T) {
+	st, p := openStore(t), newProvider(t)
+	a := newApp(t, st, Config{Issuer: p.URL, EmailField: "preferred_username", AdminEmails: []string{"lan@example.com"}})
+	p.claims = map[string]any{"preferred_username": "lan@example.com"}
+	p.user = map[string]any{"sub": "u1"}
+	a.want("/auth/login", 200, "lan@example.com admin")
+}
+
 func TestBadIdentityIsRefused(t *testing.T) {
 	st := openStore(t)
 	other, err := rsa.GenerateKey(rand.Reader, 2048)

@@ -11,8 +11,8 @@ program against the same database.
 - A sign-in service that supports OpenID Connect or OAuth 2.0
 
 Each release publishes an image at `ghcr.io/1112145/open-mdm`, tagged with its
-version. In a private repository the image is private too: run `docker login
-ghcr.io` with a token that may read packages.
+version. If the registry refuses the download, run `docker login ghcr.io` with a
+token that may read packages, or build the image yourself with `docker build`.
 
 ```sh
 docker run -d --name open-mdm --restart unless-stopped \
@@ -53,17 +53,26 @@ in `MDM_ADMIN_EMAILS` become administrators at each sign-in, which is also the
 way back in if nobody is left. Only list addresses if the provider makes sure
 that people own the address they claim.
 
-**OpenID Connect** needs only the issuer. The rest is discovered.
+**OpenID Connect** needs only the issuer. The rest is discovered, so any
+provider that follows the standard works without code changes.
 
-| Provider | `MDM_OIDC_ISSUER` |
+| Provider | `MDM_OIDC_ISSUER` | Where to register the app |
+| --- | --- | --- |
+| Keycloak | `https://sso.example.com/realms/<realm>` | Clients, Create client: OpenID Connect, client authentication on, standard flow only |
+| Microsoft Entra ID | `https://login.microsoftonline.com/<tenant id>/v2.0` | App registrations, platform "Web", accounts of this organization only |
+| Google | `https://accounts.google.com` | Google Auth Platform, Clients: "Web application" |
+| Another one | The address in front of `/.well-known/openid-configuration` | |
+
+- **Keycloak:** mark addresses as verified. An administrator's address that is not verified gives no rights.
+- **Microsoft Entra ID:** use the id of your tenant. `common` and `organizations` do not work. If accounts have no email address, set `MDM_OAUTH_EMAIL_FIELD=preferred_username` to use the sign-in name instead.
+- **Google:** anyone with a Google account can sign in, so keep `MDM_DEFAULT_ROLE` empty or limit the app to your organization in Google's settings.
+
+What was tested on 29 December 2026:
+
+| Provider | Tested |
 | --- | --- |
-| Keycloak | `https://sso.example.com/realms/<realm>` |
-| Microsoft Entra ID | `https://login.microsoftonline.com/<tenant id>/v2.0` |
-| Google | `https://accounts.google.com` |
-
-With Google, anyone with a Google account can sign in, so keep
-`MDM_DEFAULT_ROLE` empty or limit the app to your organization in Google's
-settings.
+| Keycloak 26.8 | Everything, with a browser over HTTPS behind Caddy: sign-in, administrators by address, an unverified address, people without a role, a role change, sign-out, and a request sent by another site |
+| Microsoft Entra ID, Google | Reading the provider's settings and sending people to its sign-in page. Not yet a full sign-in with a real account |
 
 **Plain OAuth 2.0**, for a provider without OpenID Connect, needs three
 addresses. This example is GitHub:
@@ -80,6 +89,14 @@ The user information must be a JSON object. open-mdm reads the user's id from
 If your provider uses other fields, set `MDM_OAUTH_SUBJECT_FIELD`,
 `MDM_OAUTH_EMAIL_FIELD` and `MDM_OAUTH_NAME_FIELD`. The id must never change
 or be given to someone else.
+
+Signing out ends the session in open-mdm, not at the provider. On a shared
+computer, sign out there too, or the next person can sign in without a password.
+
+If the provider has a certificate from a private authority, point
+`SSL_CERT_FILE` at a file with that authority's certificate. The file replaces
+the built-in list, so add the public authorities to it if you send webhooks to
+public addresses.
 
 A role change applies to the person's next request. Someone removed from the
 provider keeps an open session until it ends (`MDM_SESSION_LIFE`, 12 hours by
