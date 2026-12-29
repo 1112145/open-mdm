@@ -102,3 +102,7 @@ the database counts, and changes are made on the Model page.
 A pair merges automatically only if its score reaches the merge limit and the
 values present on both records carry enough weight. Weaker pairs above the
 review limits go to a person.
+
+## Licence
+
+[Apache License 2.0](LICENSE).
