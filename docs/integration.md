@@ -77,3 +77,8 @@ def genuine(secret: str, header: str, body: bytes) -> bool:
     want = hmac.new(secret.encode(), parts["t"].encode() + b"." + body, hashlib.sha256).hexdigest()
     return hmac.compare_digest(want, parts["v1"]) and abs(time.time() - int(parts["t"])) < 300
 ```
+
+## All routes
+
+The full list of API routes, with who may use each, is the `routes` table in
+[`internal/api/api.go`](../internal/api/api.go).

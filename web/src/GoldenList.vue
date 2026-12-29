@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { api, message, modelOf, time, type Golden } from './api'
+import { api, message, modelOf, type Golden } from './api'
+import HelpLink from './HelpLink.vue'
+import { headingLabel, labelOf, t, time } from './i18n'
 
 const props = defineProps<{ domain: string }>()
 const model = computed(() => modelOf(props.domain))
@@ -31,20 +33,20 @@ void load()
 </script>
 
 <template>
-  <h1>{{ model?.label ?? domain }} records</h1>
+  <h1>{{ t('{label} records', { label: model ? headingLabel(model) : domain }) }} <HelpLink page="introduction" /></h1>
   <form role="search" @submit.prevent="load()">
-    <input v-model="query" type="search" aria-label="Search" placeholder="Search any value" />
-    <button>Search</button>
+    <input v-model="query" type="search" :aria-label="t('Search')" :placeholder="t('Search any value')" />
+    <button>{{ t('Search') }}</button>
   </form>
   <p v-if="error" class="error" role="alert">{{ error }}</p>
-  <p v-else-if="!items.length">{{ loading ? 'Loading…' : 'No records found.' }}</p>
+  <p v-else-if="!items.length">{{ loading ? t('Loading…') : t('No records found.') }}</p>
   <div v-else class="scroll">
     <table>
       <thead>
         <tr>
-          <th v-for="a in model?.attributes" :key="a.name">{{ a.label }}</th>
-          <th class="number">Sources</th>
-          <th>Updated</th>
+          <th v-for="a in model?.attributes" :key="a.name">{{ labelOf(a) }}</th>
+          <th class="number">{{ t('Sources') }}</th>
+          <th>{{ t('Updated') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -59,5 +61,5 @@ void load()
       </tbody>
     </table>
   </div>
-  <button v-if="next" :disabled="loading" @click="load(true)">Load more</button>
+  <button v-if="next" :disabled="loading" @click="load(true)">{{ t('Load more') }}</button>
 </template>

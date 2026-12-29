@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, isAdmin, isSteward, loadModels, me, message, models, signedOut } from './api'
+import { choose, labelOf, lang, languages, t, type Language } from './i18n'
 
 const route = useRoute()
 const router = useRouter()
@@ -32,18 +33,26 @@ watch(
 const pages = computed(() => {
   const base = `/d/${domain.value}`
   return [
-    { to: base, label: 'Records', show: true },
-    { to: `${base}/reviews`, label: 'Duplicates', show: true },
-    { to: `${base}/import`, label: 'Import', show: isSteward.value },
-    { to: `${base}/quality`, label: 'Quality', show: true },
-    { to: `${base}/model`, label: 'Model', show: isAdmin.value },
+    { to: base, label: t('Records'), show: true },
+    { to: `${base}/reviews`, label: t('Duplicates'), show: true },
+    { to: `${base}/import`, label: t('Import'), show: isSteward.value },
+    { to: `${base}/quality`, label: t('Quality'), show: true },
+    { to: `${base}/model`, label: t('Model'), show: isAdmin.value },
   ].filter((p) => p.show)
 })
+
+const guide = computed(() => route.path.startsWith('/docs'))
+const other = computed<Language>(() => (lang.value === 'vi' ? 'en' : 'vi'))
+// The language of the guide is part of its address, so that links keep it.
+async function speak(l: Language) {
+  choose(l)
+  if (guide.value) await router.replace({ path: `/docs/${l}/${String(route.params.page ?? '')}`, hash: route.hash })
+}
 
 async function signOut() {
   try {
     const res = await fetch('/auth/logout', { method: 'POST' })
-    if (!res.ok) throw new Error(`Sign-out failed (${res.status})`)
+    if (!res.ok) throw new Error(t('Sign-out failed ({status})', { status: res.status }))
     location.assign('/')
   } catch (e) {
     error.value = message(e)
@@ -55,31 +64,41 @@ async function signOut() {
   <header>
     <strong>open-mdm</strong>
     <template v-if="models.length && !signedOut">
-      <nav aria-label="Domain">
-        <select :value="domain" aria-label="Domain" @change="router.push(`/d/${($event.target as HTMLSelectElement).value}`)">
-          <option v-for="m in models" :key="m.name" :value="m.name">{{ m.label }}</option>
+      <nav :aria-label="t('Domain')">
+        <select :value="domain" :aria-label="t('Domain')" @change="router.push(`/d/${($event.target as HTMLSelectElement).value}`)">
+          <option v-for="m in models" :key="m.name" :value="m.name">{{ labelOf(m) }}</option>
         </select>
         <RouterLink v-for="p in pages" :key="p.to" :to="p.to">{{ p.label }}</RouterLink>
       </nav>
-      <nav aria-label="System" class="end">
-        <RouterLink to="/codes">Reference data</RouterLink>
-        <RouterLink v-if="isSteward" to="/jobs">Jobs</RouterLink>
-        <RouterLink v-if="isAdmin" to="/admin">Admin</RouterLink>
-        <span class="quiet">{{ me?.name }}</span>
-        <button class="plain small" @click="signOut">Sign out</button>
-      </nav>
     </template>
+    <nav :aria-label="t('System')" class="end">
+      <template v-if="models.length && !signedOut">
+        <RouterLink to="/codes">{{ t('Reference data') }}</RouterLink>
+        <RouterLink v-if="isSteward" to="/jobs">{{ t('Jobs') }}</RouterLink>
+        <RouterLink v-if="isAdmin" to="/admin">{{ t('Admin') }}</RouterLink>
+      </template>
+      <RouterLink :to="`/docs/${lang}`" :class="{ here: guide }">{{ t('Guide') }}</RouterLink>
+      <button class="link" :lang="other" @click="speak(other)">{{ languages[other] }}</button>
+      <template v-if="me && !signedOut">
+        <span class="quiet">{{ me.name }}</span>
+        <button class="plain small" @click="signOut">{{ t('Sign out') }}</button>
+      </template>
+      <a v-else-if="signedOut && guide" class="button small" href="/auth/login">{{ t('Sign in') }}</a>
+    </nav>
   </header>
   <main>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <section v-if="signedOut" class="center">
-      <h1>Sign in to continue</h1>
-      <p><a class="button" href="/auth/login">Sign in</a></p>
+    <!-- The guide is open to everyone. -->
+    <RouterView v-if="guide" :key="$route.path" />
+    <section v-else-if="signedOut" class="center">
+      <h1>{{ t('Sign in to continue') }}</h1>
+      <p><a class="button" href="/auth/login">{{ t('Sign in') }}</a></p>
+      <p><RouterLink :to="`/docs/${lang}`">{{ t('New here? Read what open-mdm does and how to use it.') }}</RouterLink></p>
     </section>
     <section v-else-if="me && !me.role" class="center">
-      <h1>No access yet</h1>
-      <p>You are signed in as {{ me.name }}. Ask an administrator to give you a role.</p>
-      <button class="plain" @click="signOut">Sign out</button>
+      <h1>{{ t('No access yet') }}</h1>
+      <p>{{ t('You are signed in as {name}. Ask an administrator to give you a role.', { name: me.name }) }}</p>
+      <button class="plain" @click="signOut">{{ t('Sign out') }}</button>
     </section>
     <RouterView v-else-if="models.length" :key="$route.path" />
   </main>

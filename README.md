@@ -4,8 +4,10 @@ A fast, self-hosted master data management system. It collects records from
 several source systems, finds the ones that describe the same thing, and keeps
 one trusted golden record for each.
 
+**English** · [Tiếng Việt](README.vi.md)
+
 It comes with two domains, customer and supplier. Others need only a definition,
-which you can write in the web app. See the [roadmap](ROADMAP.md) for what is
+which you can write in the web app. The app speaks English and Vietnamese. See the [roadmap](ROADMAP.md) for what is
 left and the [build plan](docs/plan.md) for the reasons behind it.
 
 ## What it does
@@ -20,7 +22,14 @@ left and the [build plan](docs/plan.md) for the reasons behind it.
 
 ## Guides
 
-- [Deployment](docs/deployment.md): HTTPS, sign-in, backup, restore, upgrades, monitoring
+The same guide is inside the web app, in English and Vietnamese, and open to
+everyone without signing in.
+
+- [What open-mdm does](docs/introduction.md): the idea, an example and the words used
+- [How it works](docs/how-it-works.md): how records are compared, merged and turned into a golden record
+- [Using the web app](docs/using.md): loading files, deciding on duplicates, correcting values, roles
+- [Setting up a domain](docs/configuring.md): attributes, match rules, reference data, measuring quality
+- [Deployment](docs/deployment.md): settings, HTTPS, sign-in, backup, restore, upgrades, monitoring
 - [Integration](docs/integration.md): loading, lookups, change feed, webhooks
 - [Performance](docs/performance.md): what was measured, and how to repeat it
 
@@ -62,46 +71,13 @@ TEST_DATABASE_URL=postgres://postgres:mdm@localhost:5432/postgres go test ./...
 
 Without `TEST_DATABASE_URL` the database tests are skipped.
 
-## Settings
+## Languages
 
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `DATABASE_URL` | required | PostgreSQL connection string |
-| `MDM_ADDR` | `127.0.0.1:8080` | Listen address |
-| `MDM_METRICS_ADDR` | `127.0.0.1:9090` | Address of the Prometheus metrics |
-| `MDM_MODELS_DIR` | built in | Directory of domain definitions to start with instead of `models/` |
-| `MDM_PUBLIC_URL` | required for sign-in | Address people use, such as `https://mdm.example.com` |
-| `MDM_OIDC_ISSUER` | | Issuer of an OpenID Connect provider |
-| `MDM_OAUTH_AUTH_URL`, `_TOKEN_URL`, `_USERINFO_URL` | | Addresses of a plain OAuth 2.0 provider, instead of the issuer |
-| `MDM_OAUTH_CLIENT_ID`, `_CLIENT_SECRET` | | What the provider gave you for open-mdm |
-| `MDM_OAUTH_SCOPES` | `openid email profile` with an issuer | Scopes to ask for, separated by spaces |
-| `MDM_OAUTH_SUBJECT_FIELD`, `_EMAIL_FIELD`, `_NAME_FIELD` | usual names | Fields of the user information, for plain OAuth 2.0 |
-| `MDM_ADMIN_EMAILS` | | Administrators, separated by commas |
-| `MDM_DEFAULT_ROLE` | none | Role of new people: `viewer`, `steward` or empty |
-| `MDM_SESSION_LIFE` | `12h` | How long a sign-in lasts |
-| `MDM_INSECURE_NO_AUTH` | `false` | `true` lets everyone in as administrator; for local use only |
-
-## Roles
-
-| Role | May |
-| --- | --- |
-| Viewer | Read records, possible duplicates, quality and reference data |
-| Steward | Also load data, decide on duplicates, split, correct, label and edit code lists |
-| Administrator | Also delete, export, erase, change models and rules, and manage people, keys and webhooks |
-
-The full list of API routes, with who may use each, is the `routes` table in
-[`internal/api/api.go`](internal/api/api.go).
-
-## Add a domain
-
-Use "Create another domain" on the Model page. To ship a domain with the
-program, add a JSON file to `models/`, following `models/customer.json`. Files
-are read once, when the domain does not exist yet; after that the version in
-the database counts, and changes are made on the Model page.
-
-A pair merges automatically only if its score reaches the merge limit and the
-values present on both records carry enough weight. Weaker pairs above the
-review limits go to a person.
+Texts of the web app are English in the code and Vietnamese in
+[`web/src/vi.ts`](web/src/vi.ts); `pnpm check` fails if one is missing.
+Texts from the server are translated in [`web/src/server.ts`](web/src/server.ts).
+The guide is in `docs/` and `docs/vi/`, and `pnpm build` fails if the two do not
+have the same pages and headings, or if a link leads nowhere.
 
 ## Licence
 

@@ -20,6 +20,25 @@ docker run -d --name open-mdm --restart unless-stopped \
   --env-file /etc/open-mdm.env ghcr.io/1112145/open-mdm:v0.1.0
 ```
 
+## Settings
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `DATABASE_URL` | required | PostgreSQL connection string |
+| `MDM_ADDR` | `127.0.0.1:8080` | Listen address |
+| `MDM_METRICS_ADDR` | `127.0.0.1:9090` | Address of the Prometheus metrics |
+| `MDM_MODELS_DIR` | built in | Directory of domain definitions to start with instead of `models/` |
+| `MDM_PUBLIC_URL` | required for sign-in | Address people use, such as `https://mdm.example.com` |
+| `MDM_OIDC_ISSUER` | | Issuer of an OpenID Connect provider |
+| `MDM_OAUTH_AUTH_URL`, `_TOKEN_URL`, `_USERINFO_URL` | | Addresses of a plain OAuth 2.0 provider, instead of the issuer |
+| `MDM_OAUTH_CLIENT_ID`, `_CLIENT_SECRET` | | What the provider gave you for open-mdm |
+| `MDM_OAUTH_SCOPES` | `openid email profile` with an issuer | Scopes to ask for, separated by spaces |
+| `MDM_OAUTH_SUBJECT_FIELD`, `_EMAIL_FIELD`, `_NAME_FIELD` | usual names | Fields of the user information, for plain OAuth 2.0 |
+| `MDM_ADMIN_EMAILS` | | Administrators, separated by commas |
+| `MDM_DEFAULT_ROLE` | none | Role of new people: `viewer`, `steward` or empty |
+| `MDM_SESSION_LIFE` | `12h` | How long a sign-in lasts |
+| `MDM_INSECURE_NO_AUTH` | `false` | `true` lets everyone in as administrator; for local use only |
+
 ## HTTPS
 
 Put the proxy in front and keep port 8080 unreachable from outside. The proxy

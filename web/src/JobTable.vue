@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { count, time, type Job } from './api'
+import { domainLabel, type Job } from './api'
+import { count, t, time } from './i18n'
+import { say } from './server'
 
 defineProps<{ jobs: Job[] }>()
-const kinds: Record<string, string> = { load: 'Load', rematch: 'Match again' }
+const kind = (j: Job) => (j.kind === 'load' ? t('Load') : t('Match again'))
 </script>
 
 <template>
@@ -10,28 +12,28 @@ const kinds: Record<string, string> = { load: 'Load', rematch: 'Match again' }
     <table>
       <thead>
         <tr>
-          <th>Job</th>
-          <th>Status</th>
-          <th class="number">Records</th>
-          <th class="number">Refused</th>
-          <th>Started by</th>
-          <th>Started</th>
+          <th>{{ t('Job') }}</th>
+          <th>{{ t('Status') }}</th>
+          <th class="number">{{ t('Records') }}</th>
+          <th class="number">{{ t('Refused') }}</th>
+          <th>{{ t('Started by') }}</th>
+          <th>{{ t('Started') }}</th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="j in jobs" :key="j.id">
-          <td>{{ kinds[j.kind] ?? j.kind }}: {{ j.name || j.entity_type }}</td>
+          <td>{{ kind(j) }}: {{ (j.kind === 'load' ? j.name : say(j.name)) || domainLabel(j.entity_type) }}</td>
           <td>
-            {{ j.status }}
+            {{ say(j.status) }}
             <progress v-if="j.status === 'running'" :max="Math.max(j.total - j.bad, 1)" :value="j.done" />
-            <div v-if="j.error" class="error">{{ j.error }}</div>
+            <div v-if="j.error" class="error">{{ say(j.error) }}</div>
           </td>
-          <td class="number">{{ count(j.done) }} of {{ count(j.total - j.bad) }}</td>
+          <td class="number">{{ t('{done} of {total}', { done: count(j.done), total: count(j.total - j.bad) }) }}</td>
           <td class="number">
-            <a v-if="j.bad" :href="`/api/v1/jobs/${j.id}/bad-rows`" download>{{ count(j.bad) }}, download</a>
+            <a v-if="j.bad" :href="`/api/v1/jobs/${j.id}/bad-rows`" download>{{ t('{n}, download', { n: count(j.bad) }) }}</a>
             <template v-else>0</template>
           </td>
-          <td>{{ j.actor }}</td>
+          <td>{{ say(j.actor) }}</td>
           <td class="nowrap">{{ time(j.created_at) }}</td>
         </tr>
       </tbody>

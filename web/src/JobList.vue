@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onUnmounted, ref } from 'vue'
 import { api, message, type Items, type Job } from './api'
+import { t } from './i18n'
 import JobTable from './JobTable.vue'
 
 const jobs = ref<Job[]>()
@@ -26,9 +27,9 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <h1>Jobs</h1>
-  <p class="quiet">Refused rows can be downloaded for 7 days, corrected, and loaded again.</p>
+  <h1>{{ t('Jobs') }}</h1>
+  <p class="quiet">{{ t('Refused rows can be downloaded for 7 days, corrected, and loaded again.') }}</p>
   <p v-if="error" class="error" role="alert">{{ error }}</p>
-  <p v-if="jobs && !jobs.length">No jobs yet.</p>
+  <p v-if="jobs && !jobs.length">{{ t('No jobs yet.') }}</p>
   <JobTable v-else-if="jobs" :jobs="jobs" />
 </template>

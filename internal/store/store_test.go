@@ -413,3 +413,49 @@ func TestEraseLeavesNoValues(t *testing.T) {
 func isExpected(err error) bool {
 	return errors.Is(err, ErrConflict) || errors.Is(err, ErrNotFound)
 }
+
+func TestUpgradeTranslatesBuiltInLabels(t *testing.T) {
+	ctx, url := t.Context(), testdb.URL(t)
+	seed, err := model.Load(models.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, err := Open(ctx, url, seed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := st.Model(ctx, "customer")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Put the database back to the version before labels had translations, with
+	// one label that somebody changed.
+	if _, err := st.pool.Exec(ctx, `UPDATE models SET definition = replace(regexp_replace(definition::text,
+		', "labels": \{[^}]*\}|"labels": \{[^}]*\}, ', '', 'g'), '"Address"', '"Home"')::jsonb`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.pool.Exec(ctx, `DELETE FROM schema_migrations WHERE name = 'migrations/0003_labels.sql'`); err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+	if st, err = Open(ctx, url, seed); err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	got, err := st.Model(ctx, "customer")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Labels["vi"] != "Khách hàng" || got.Links[0].Labels["vi"] != want.Links[0].Labels["vi"] {
+		t.Errorf("labels are %v and %v", got.Labels, got.Links[0].Labels)
+	}
+	for i, a := range got.Attributes {
+		expect := want.Attributes[i].Labels["vi"]
+		if a.Name == "address" {
+			expect = ""
+		}
+		if a.Name != want.Attributes[i].Name || a.Labels["vi"] != expect {
+			t.Errorf("attribute %d is %s with %v, want %s with %q", i, a.Name, a.Labels, want.Attributes[i].Name, expect)
+		}
+	}
+}

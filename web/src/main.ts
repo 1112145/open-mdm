@@ -3,6 +3,7 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import AdminPage from './AdminPage.vue'
 import App from './App.vue'
 import CodeLists from './CodeLists.vue'
+import { lang } from './i18n'
 import GoldenDetail from './GoldenDetail.vue'
 import GoldenList from './GoldenList.vue'
 import ImportPage from './ImportPage.vue'
@@ -27,6 +28,8 @@ const router = createRouter({
     { path: '/codes', component: CodeLists },
     { path: '/jobs', component: JobList },
     { path: '/admin', component: AdminPage },
+    { path: '/docs', redirect: () => `/docs/${lang.value}` },
+    { path: '/docs/:language(en|vi)/:page?', component: () => import('./GuidePage.vue'), props: true },
   ],
 })
 

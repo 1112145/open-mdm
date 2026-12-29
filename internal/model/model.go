@@ -14,9 +14,13 @@ import (
 	"unicode/utf8"
 )
 
+// Labels gives a label in other languages, such as {"vi": "Khách hàng"}.
+type Labels map[string]string
+
 type Attribute struct {
 	Name         string `json:"name"`
 	Label        string `json:"label"`
+	Labels       Labels `json:"labels,omitempty"`
 	Normalizer   string `json:"normalizer"`
 	Required     bool   `json:"required,omitempty"`
 	Survivorship string `json:"survivorship"`
@@ -85,14 +89,16 @@ type Level struct {
 }
 
 type Link struct {
-	Name  string `json:"name"`
-	Label string `json:"label"`
-	To    string `json:"to"`
+	Name   string `json:"name"`
+	Label  string `json:"label"`
+	Labels Labels `json:"labels,omitempty"`
+	To     string `json:"to"`
 }
 
 type Model struct {
 	Name           string      `json:"name"`
 	Label          string      `json:"label"`
+	Labels         Labels      `json:"labels,omitempty"`
 	CountryCode    string      `json:"country_code,omitempty"`
 	Attributes     []Attribute `json:"attributes"`
 	SourcePriority []string    `json:"source_priority"`

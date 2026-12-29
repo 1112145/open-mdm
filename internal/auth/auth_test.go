@@ -238,7 +238,8 @@ func TestCallbackNeedsItsOwnLogin(t *testing.T) {
 	st, p := openStore(t), newProvider(t)
 	a := newApp(t, st, Config{Issuer: p.URL, DefaultRole: "viewer"})
 	// Someone sends a victim a link that finishes the sender's sign-in.
-	a.want("/auth/callback?code=the-code&state=x", 400, "")
+	a.want("/auth/callback?code=the-code&state=x", 400,
+		"This sign-in has expired. Go back and try again.\nLượt đăng nhập này đã hết hạn. Hãy quay lại và thử lần nữa.")
 	a.browser.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	a.want("/auth/login", 303, "")
 	a.want("/auth/callback?code=the-code&state=wrong", 400, "")

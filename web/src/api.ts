@@ -1,8 +1,14 @@
 import { computed, ref } from 'vue'
+import { labelOf, t } from './i18n'
+import { say } from './server'
+
+// Labels in other languages, such as { vi: 'Khách hàng' }.
+type Labels = Record<string, string>
 
 export interface Attribute {
   name: string
   label: string
+  labels?: Labels
   normalizer: string
   required?: boolean
   survivorship: string
@@ -32,11 +38,12 @@ export interface Matching {
 export interface ModelDefinition {
   name: string
   label: string
+  labels?: Labels
   country_code?: string
   attributes: Attribute[]
   source_priority: string[] | null
   matching: Matching
-  links?: { name: string; label: string; to: string }[]
+  links?: { name: string; label: string; labels?: Labels; to: string }[]
 }
 export interface Model extends ModelDefinition {
   version: number
@@ -177,7 +184,7 @@ export async function api<T = void>(method: string, path: string, body?: unknown
   if (res.status === 401) signedOut.value = true
   if (!res.ok) {
     const detail = await res.json().catch(() => null)
-    throw new Error(detail?.error ?? `Request failed (${res.status})`)
+    throw new Error(detail?.error ?? t('Request failed ({status})', { status: res.status }))
   }
   return res.status === 204 ? (undefined as T) : res.json()
 }
@@ -186,6 +193,10 @@ export async function loadModels() {
   models.value = (await api<{ models: Model[] }>('GET', '/models')).models
 }
 export const modelOf = (domain: string) => models.value.find((m) => m.name === domain)
+export function domainLabel(domain: string) {
+  const m = modelOf(domain)
+  return m ? labelOf(m) : domain
+}
 
 // useTask runs one action at a time and keeps its error for the page to show.
 export function useTask() {
@@ -207,10 +218,10 @@ export function useTask() {
   return { busy, error, run }
 }
 
-export const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
-export const time = (s: string) => new Date(s).toLocaleString()
-export const percent = (x: number) => `${(x * 100).toFixed(1)}%`
-export const count = (n: number) => n.toLocaleString()
+export function message(e: unknown) {
+  const text = say(e instanceof Error ? e.message : String(e))
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
 export const words = (s: string) =>
   s
     .split(',')

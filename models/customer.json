@@ -1,15 +1,15 @@
 {
   "name": "customer",
-  "label": "Customer",
+  "label": "Customer", "labels": { "vi": "Khách hàng" },
   "country_code": "84",
   "attributes": [
-    { "name": "name", "label": "Name", "normalizer": "name", "required": true, "survivorship": "most_recent", "max_length": 200 },
+    { "name": "name", "label": "Name", "labels": { "vi": "Tên" }, "normalizer": "name", "required": true, "survivorship": "most_recent", "max_length": 200 },
     { "name": "email", "label": "Email", "normalizer": "email", "survivorship": "source_priority", "format": "email" },
-    { "name": "phone", "label": "Phone", "normalizer": "phone", "survivorship": "source_priority", "format": "phone" },
-    { "name": "address", "label": "Address", "normalizer": "text", "survivorship": "most_recent", "max_length": 500 }
+    { "name": "phone", "label": "Phone", "labels": { "vi": "Điện thoại" }, "normalizer": "phone", "survivorship": "source_priority", "format": "phone" },
+    { "name": "address", "label": "Address", "labels": { "vi": "Địa chỉ" }, "normalizer": "text", "survivorship": "most_recent", "max_length": 500 }
   ],
   "source_priority": ["crm", "erp", "web"],
-  "links": [{ "name": "contact_of", "label": "Contact of", "to": "supplier" }],
+  "links": [{ "name": "contact_of", "label": "Contact of", "labels": { "vi": "Người liên hệ của" }, "to": "supplier" }],
   "matching": {
     "blocking": ["email", "phone"],
     "typo_blocking": { "name": "name", "with": ["email", "phone"] },

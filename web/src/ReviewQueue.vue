@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { api, isSteward, message, type Items, type Pair } from './api'
+import HelpLink from './HelpLink.vue'
+import { t } from './i18n'
 import PairTable from './PairTable.vue'
 
 const props = defineProps<{ domain: string }>()
@@ -29,14 +31,14 @@ void run()
 </script>
 
 <template>
-  <h1>Possible duplicates</h1>
+  <h1>{{ t('Possible duplicates') }} <HelpLink page="using" section="decide-on-possible-duplicates" /></h1>
   <p v-if="error" class="error" role="alert">{{ error }}</p>
-  <p v-if="items && !items.length">Nothing to review.</p>
+  <p v-if="items && !items.length">{{ t('Nothing to review.') }}</p>
   <article v-for="r in items" :key="r.id">
     <PairTable :domain="domain" :pair="r" explain />
     <template v-if="isSteward">
-      <button :disabled="busy" @click="decide(r.id, 'merge')">Same, merge</button>
-      <button :disabled="busy" class="plain" @click="decide(r.id, 'reject')">Different, keep apart</button>
+      <button :disabled="busy" @click="decide(r.id, 'merge')">{{ t('Same, merge') }}</button>
+      <button :disabled="busy" class="plain" @click="decide(r.id, 'reject')">{{ t('Different, keep apart') }}</button>
     </template>
   </article>
 </template>

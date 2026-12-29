@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, modelOf, useTask } from './api'
+import HelpLink from './HelpLink.vue'
+import { labelOf, t } from './i18n'
 
 const props = defineProps<{ domain: string }>()
 const router = useRouter()
@@ -20,6 +22,7 @@ const plain = (s: string) =>
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
+    .replaceAll('đ', 'd')
     .replace(/[^a-z0-9]/g, '')
 
 function choose(e: Event) {
@@ -34,8 +37,8 @@ function choose(e: Event) {
     form.append('file', head, chosen.name)
     preview.value = await api('POST', `/domains/${props.domain}/csv/preview`, form)
     const find = (...names: string[]) => named.value.find((c) => names.map(plain).includes(plain(c))) ?? ''
-    idColumn.value = find('id', 'source_id', `${props.domain}_id`, 'code')
-    columns.value = Object.fromEntries((model.value?.attributes ?? []).map((a) => [a.name, find(a.name, a.label)]))
+    idColumn.value = find('id', 'source_id', `${props.domain}_id`, 'code', 'mã')
+    columns.value = Object.fromEntries((model.value?.attributes ?? []).map((a) => [a.name, find(a.name, a.label, ...Object.values(a.labels ?? {}))]))
   })
 }
 function start() {
@@ -50,30 +53,33 @@ function start() {
 </script>
 
 <template>
-  <h1>Import {{ model?.label.toLowerCase() }} records</h1>
-  <p class="quiet">CSV with a header line, up to 200 MB. Commas, semicolons and tabs all work, as do the files Excel saves.</p>
-  <p><input type="file" accept=".csv,.tsv,.txt,text/csv" aria-label="CSV file" @change="choose" /></p>
+  <h1>
+    {{ t('Import {label} records', { label: model ? labelOf(model).toLowerCase() : domain }) }}
+    <HelpLink page="using" section="load-a-file" />
+  </h1>
+  <p class="quiet">{{ t('CSV with a header line, up to 200 MB. Commas, semicolons and tabs all work, as do the files Excel saves.') }}</p>
+  <p><input type="file" accept=".csv,.tsv,.txt,text/csv" :aria-label="t('CSV file')" @change="choose" /></p>
   <p v-if="error" class="error" role="alert">{{ error }}</p>
   <form v-if="preview" class="stack" @submit.prevent="start">
-    <h2>Where the data comes from</h2>
-    <label>Source system <input v-model="source" required placeholder="crm" list="sources" /></label>
+    <h2>{{ t('Where the data comes from') }}</h2>
+    <label>{{ t('Source system') }} <input v-model="source" required placeholder="crm" list="sources" /></label>
     <datalist id="sources"><option v-for="s in model?.source_priority" :key="s" :value="s" /></datalist>
     <label>
-      Column with the source's own id
+      {{ t("Column with the source's own id") }}
       <select v-model="idColumn" required>
-        <option value="" disabled>Choose a column</option>
+        <option value="" disabled>{{ t('Choose a column') }}</option>
         <option v-for="c in named" :key="c">{{ c }}</option>
       </select>
     </label>
-    <h2>Which column fills which attribute</h2>
+    <h2>{{ t('Which column fills which attribute') }}</h2>
     <label v-for="a in model?.attributes" :key="a.name">
-      {{ a.label }}{{ a.required ? ' (required)' : '' }}
+      {{ a.required ? t('{label} (required)', { label: labelOf(a) }) : labelOf(a) }}
       <select v-model="columns[a.name]" :required="a.required">
-        <option value="">Leave empty</option>
+        <option value="">{{ t('Leave empty') }}</option>
         <option v-for="c in named" :key="c">{{ c }}</option>
       </select>
     </label>
-    <h2>First rows</h2>
+    <h2>{{ t('First rows') }}</h2>
     <div class="scroll">
       <table>
         <thead>
@@ -89,7 +95,7 @@ function start() {
       </table>
     </div>
     <p>
-      <button :disabled="busy || !Object.keys(mapped).length">{{ busy ? 'Sending…' : 'Import' }}</button>
+      <button :disabled="busy || !Object.keys(mapped).length">{{ busy ? t('Sending…') : t('Import') }}</button>
     </p>
   </form>
 </template>

@@ -173,25 +173,25 @@ func (a *Auth) callback(w http.ResponseWriter, r *http.Request) {
 		part = strings.Split(cookie.Value, ".")
 	}
 	if len(part) != 3 || subtle.ConstantTimeCompare([]byte(part[0]), []byte(r.FormValue("state"))) != 1 {
-		http.Error(w, "This sign-in has expired. Go back and try again.", http.StatusBadRequest)
+		refuse(w, "This sign-in has expired. Go back and try again.", "Lượt đăng nhập này đã hết hạn. Hãy quay lại và thử lần nữa.", http.StatusBadRequest)
 		return
 	}
 	if e := r.FormValue("error"); e != "" {
 		slog.Warn("sign-in refused by the provider", "error", e, "description", r.FormValue("error_description"))
-		http.Error(w, "The sign-in provider refused the request.", http.StatusForbidden)
+		refuse(w, "The sign-in provider refused the request.", "Dịch vụ đăng nhập đã từ chối yêu cầu.", http.StatusForbidden)
 		return
 	}
 	id, err := a.identify(r.Context(), r.FormValue("code"), part[1], part[2])
 	if err != nil {
 		slog.Warn("sign-in failed", "error", err)
-		http.Error(w, "Sign-in failed. Ask an administrator to check the log.", http.StatusForbidden)
+		refuse(w, "Sign-in failed. Ask an administrator to check the log.", "Đăng nhập không thành công. Hãy nhờ quản trị viên xem nhật ký.", http.StatusForbidden)
 		return
 	}
 	admin := id.email != "" && !id.emailUnverified && slices.ContainsFunc(a.cfg.AdminEmails, func(e string) bool { return strings.EqualFold(e, id.email) })
 	token, err := a.store.SignIn(r.Context(), a.provider, id.subject, id.email, id.name, a.cfg.DefaultRole, admin, a.cfg.SessionLife)
 	if err != nil {
 		slog.Error("open session", "error", err)
-		http.Error(w, "Sign-in failed.", http.StatusInternalServerError)
+		refuse(w, "Sign-in failed.", "Đăng nhập không thành công.", http.StatusInternalServerError)
 		return
 	}
 	a.setCookie(w, "mdm_session", token, a.cfg.SessionLife)
@@ -294,6 +294,12 @@ func field(claims map[string]any, names ...string) string {
 		}
 	}
 	return ""
+}
+
+// refuse answers in both languages: the browser is on a page of its own here,
+// outside the web app and its choice of language.
+func refuse(w http.ResponseWriter, english, vietnamese string, status int) {
+	http.Error(w, english+"\n"+vietnamese, status)
 }
 
 func (a *Auth) logout(w http.ResponseWriter, r *http.Request) {
