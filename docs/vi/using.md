@@ -1,6 +1,6 @@
 # Sử dụng ứng dụng web
 
-Trang này đi theo ứng dụng từ trái sang phải. Bạn thấy những gì là tuỳ vai trò,
+Trang này đi theo menu của ứng dụng từ trên xuống dưới. Bạn thấy những gì là tuỳ vai trò,
 do quản trị viên cấp sau lần đăng nhập đầu tiên.
 
 | Vai trò | Được phép |
@@ -9,9 +9,9 @@ do quản trị viên cấp sau lần đăng nhập đầu tiên.
 | Người duyệt | Thêm: nạp dữ liệu, quyết định cặp nghi trùng, tách, sửa giá trị, gán nhãn và sửa danh mục mã |
 | Quản trị viên | Thêm: xoá, xuất, xoá sạch dữ liệu cá nhân, đổi mô hình và quy tắc, quản lý người dùng, khoá API và webhook |
 
-Chọn ngôn ngữ ở góc trên bên phải. Danh sách đầu tiên ở góc trên bên trái dùng để
-chọn miền dữ liệu, ví dụ Khách hàng hay Nhà cung cấp; các trang nằm cạnh nó thuộc
-về miền đang chọn.
+Danh sách ở đầu menu dùng để chọn miền dữ liệu, ví dụ Khách hàng hay Nhà cung cấp;
+các trang nằm ngay dưới nó thuộc về miền đang chọn. Chọn ngôn ngữ ở cuối menu. Trên
+điện thoại, nút ở góc trên bên phải dùng để mở menu.
 
 ## Thử với tệp của bạn
 

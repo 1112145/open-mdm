@@ -73,7 +73,7 @@ const rules = computed(() => {
   <p v-if="error" class="error" role="alert">{{ error }}</p>
   <p v-if="notice" role="status">{{ notice }}</p>
 
-  <template v-if="shown">
+  <section v-if="shown" class="card">
     <p v-if="!shown.current.labelled">{{ t('Nothing is labelled yet. Label a sample to learn how well the rules work.') }}</p>
     <template v-else>
       <p class="quiet">
@@ -85,7 +85,7 @@ const rules = computed(() => {
         }}
       </p>
       <div class="scroll">
-        <table class="narrow">
+        <table>
           <thead>
             <tr>
               <th></th>
@@ -109,30 +109,34 @@ const rules = computed(() => {
         <li v-for="r in rules" :key="r">{{ r }}</li>
       </ul>
       <p v-else>{{ t('The proposal uses the statistical method, trained on the stored records.') }}</p>
-      <button :disabled="busy" @click="apply">{{ t('Use the proposed rules') }}</button>
-      <button class="plain" :disabled="busy" @click="proposal = undefined">{{ t('Discard') }}</button>
+      <p class="actions">
+        <button :disabled="busy" @click="apply">{{ t('Use the proposed rules') }}</button>
+        <button class="plain" :disabled="busy" @click="proposal = undefined">{{ t('Discard') }}</button>
+      </p>
     </template>
-  </template>
+  </section>
 
-  <template v-if="isAdmin && !proposal">
+  <section v-if="isAdmin && !proposal" class="card">
     <h2>{{ t('Improve the rules') }}</h2>
-    <p>
+    <p class="actions">
       <button class="plain" :disabled="busy" @click="propose('suggest')">{{ t('Suggest from past decisions') }}</button>
       <button class="plain" :disabled="busy" @click="propose('train')">{{ t('Train the statistical method') }}</button>
     </p>
     <p class="quiet">{{ t('Both only propose. Nothing changes until you accept.') }}</p>
-  </template>
+  </section>
 
-  <template v-if="isSteward && report">
+  <section v-if="isSteward && report" class="card">
     <h2>{{ t('Label a sample') }}</h2>
     <template v-if="pairs[0]">
       <p>{{ t('Are these two the same? {n} left.', { n: count(left) }) }}</p>
       <PairTable :domain="domain" :pair="pairs[0]" />
-      <button :disabled="busy" @click="label(pairs[0].id, true)">{{ t('Same') }}</button>
-      <button :disabled="busy" @click="label(pairs[0].id, false)">{{ t('Different') }}</button>
+      <p class="actions">
+        <button :disabled="busy" @click="label(pairs[0].id, true)">{{ t('Same') }}</button>
+        <button :disabled="busy" @click="label(pairs[0].id, false)">{{ t('Different') }}</button>
+      </p>
       <p class="quiet">{{ t('Labels only measure the rules. They do not merge or split anything.') }}</p>
     </template>
     <p v-else-if="isAdmin"><button class="plain" :disabled="busy" @click="draw">{{ t('Draw a new sample') }}</button></p>
     <p v-else>{{ t('No pairs are waiting. An administrator can draw a new sample.') }}</p>
-  </template>
+  </section>
 </template>

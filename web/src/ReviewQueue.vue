@@ -34,11 +34,11 @@ void run()
   <h1>{{ t('Possible duplicates') }} <HelpLink page="using" section="decide-on-possible-duplicates" /></h1>
   <p v-if="error" class="error" role="alert">{{ error }}</p>
   <p v-if="items && !items.length">{{ t('Nothing to review.') }}</p>
-  <article v-for="r in items" :key="r.id">
+  <article v-for="r in items" :key="r.id" class="card">
     <PairTable :domain="domain" :pair="r" explain />
-    <template v-if="isSteward">
+    <p v-if="isSteward" class="actions">
       <button :disabled="busy" @click="decide(r.id, 'merge')">{{ t('Same, merge') }}</button>
       <button :disabled="busy" class="plain" @click="decide(r.id, 'reject')">{{ t('Different, keep apart') }}</button>
-    </template>
+    </p>
   </article>
 </template>

@@ -31,5 +31,5 @@ onUnmounted(() => {
   <p class="quiet">{{ t('Refused rows can be downloaded for 7 days, corrected, and loaded again.') }}</p>
   <p v-if="error" class="error" role="alert">{{ error }}</p>
   <p v-if="jobs && !jobs.length">{{ t('No jobs yet.') }}</p>
-  <JobTable v-else-if="jobs" :jobs="jobs" />
+  <JobTable v-else-if="jobs" class="card" :jobs="jobs" />
 </template>

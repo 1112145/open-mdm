@@ -40,7 +40,7 @@ void load()
   </form>
   <p v-if="error" class="error" role="alert">{{ error }}</p>
   <p v-else-if="!items.length">{{ loading ? t('Loading…') : t('No records found.') }}</p>
-  <div v-else class="scroll">
+  <div v-else class="card scroll">
     <table>
       <thead>
         <tr>
@@ -61,5 +61,5 @@ void load()
       </tbody>
     </table>
   </div>
-  <button v-if="next" :disabled="loading" @click="load(true)">{{ t('Load more') }}</button>
+  <button v-if="next" class="plain" :disabled="loading" @click="load(true)">{{ t('Load more') }}</button>
 </template>

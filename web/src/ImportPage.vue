@@ -58,42 +58,48 @@ function start() {
     <HelpLink page="using" section="load-a-file" />
   </h1>
   <p class="quiet">{{ t('CSV with a header line, up to 200 MB. Commas, semicolons and tabs all work, as do the files Excel saves.') }}</p>
-  <p><input type="file" accept=".csv,.tsv,.txt,text/csv" :aria-label="t('CSV file')" @change="choose" /></p>
+  <p class="card"><input type="file" accept=".csv,.tsv,.txt,text/csv" :aria-label="t('CSV file')" @change="choose" /></p>
   <p v-if="error" class="error" role="alert">{{ error }}</p>
   <form v-if="preview" class="stack" @submit.prevent="start">
-    <h2>{{ t('Where the data comes from') }}</h2>
-    <label>{{ t('Source system') }} <input v-model="source" required placeholder="crm" list="sources" /></label>
-    <datalist id="sources"><option v-for="s in model?.source_priority" :key="s" :value="s" /></datalist>
-    <label>
-      {{ t("Column with the source's own id") }}
-      <select v-model="idColumn" required>
-        <option value="" disabled>{{ t('Choose a column') }}</option>
-        <option v-for="c in named" :key="c">{{ c }}</option>
-      </select>
-    </label>
-    <h2>{{ t('Which column fills which attribute') }}</h2>
-    <label v-for="a in model?.attributes" :key="a.name">
-      {{ a.required ? t('{label} (required)', { label: labelOf(a) }) : labelOf(a) }}
-      <select v-model="columns[a.name]" :required="a.required">
-        <option value="">{{ t('Leave empty') }}</option>
-        <option v-for="c in named" :key="c">{{ c }}</option>
-      </select>
-    </label>
-    <h2>{{ t('First rows') }}</h2>
-    <div class="scroll">
-      <table>
-        <thead>
-          <tr>
-            <th v-for="(c, i) in preview.columns" :key="i">{{ c }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(r, i) in preview.rows.slice(0, 5)" :key="i">
-            <td v-for="(v, j) in r" :key="j">{{ v }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <section class="card">
+      <h2>{{ t('Where the data comes from') }}</h2>
+      <label>{{ t('Source system') }} <input v-model="source" required placeholder="crm" list="sources" /></label>
+      <datalist id="sources"><option v-for="s in model?.source_priority" :key="s" :value="s" /></datalist>
+      <label>
+        {{ t("Column with the source's own id") }}
+        <select v-model="idColumn" required>
+          <option value="" disabled>{{ t('Choose a column') }}</option>
+          <option v-for="c in named" :key="c">{{ c }}</option>
+        </select>
+      </label>
+    </section>
+    <section class="card">
+      <h2>{{ t('Which column fills which attribute') }}</h2>
+      <label v-for="a in model?.attributes" :key="a.name">
+        {{ a.required ? t('{label} (required)', { label: labelOf(a) }) : labelOf(a) }}
+        <select v-model="columns[a.name]" :required="a.required">
+          <option value="">{{ t('Leave empty') }}</option>
+          <option v-for="c in named" :key="c">{{ c }}</option>
+        </select>
+      </label>
+    </section>
+    <section class="card">
+      <h2>{{ t('First rows') }}</h2>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th v-for="(c, i) in preview.columns" :key="i">{{ c }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(r, i) in preview.rows.slice(0, 5)" :key="i">
+              <td v-for="(v, j) in r" :key="j">{{ v }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
     <p>
       <button :disabled="busy || !Object.keys(mapped).length">{{ busy ? t('Sending…') : t('Import') }}</button>
     </p>

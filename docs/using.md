@@ -1,7 +1,7 @@
 # Using the web app
 
-This page follows the app from left to right. What you see depends on your role,
-and an administrator gives you one after your first sign-in.
+This page follows the menu of the app from top to bottom. What you see depends on
+your role, and an administrator gives you one after your first sign-in.
 
 | Role | May |
 | --- | --- |
@@ -9,9 +9,9 @@ and an administrator gives you one after your first sign-in.
 | Steward | Also load data, decide on duplicates, split, correct, label and edit code lists |
 | Administrator | Also delete, export, erase, change models and rules, and manage people, keys and webhooks |
 
-The language is chosen at the top right. The first list at the top left chooses
-the domain, such as Customer or Supplier; the pages beside it belong to that
-domain.
+The list at the top of the menu chooses the domain, such as Customer or Supplier;
+the pages right below it belong to that domain. The language is chosen at the
+bottom of the menu. On a phone, the button at the top right opens the menu.
 
 ## Try it with your own file
 

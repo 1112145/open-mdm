@@ -3,6 +3,10 @@ export const vi = {
   // Frame
   Domain: 'Miền dữ liệu',
   System: 'Hệ thống',
+  Menu: 'Menu',
+  Viewer: 'Người xem',
+  Steward: 'Người duyệt',
+  Administrator: 'Quản trị viên',
   Records: 'Bản ghi',
   Duplicates: 'Nghi trùng',
   Import: 'Nhập',

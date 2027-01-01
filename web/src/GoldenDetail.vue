@@ -62,7 +62,7 @@ const linkLabel = (l: Link) => {
   <template v-if="golden">
     <h1>{{ title }}</h1>
     <p class="quiet">{{ t('Version {version}, updated {time}. Values in use are highlighted.', { version: golden.version, time: time(golden.updated_at) }) }}</p>
-    <div class="scroll">
+    <div class="card scroll">
       <table>
         <thead>
           <tr>
@@ -111,7 +111,7 @@ const linkLabel = (l: Link) => {
       </table>
     </div>
 
-    <template v-if="golden.links.length">
+    <section v-if="golden.links.length" class="card">
       <h2>{{ t('Links') }}</h2>
       <ul>
         <li v-for="(l, i) in golden.links" :key="i">
@@ -120,18 +120,20 @@ const linkLabel = (l: Link) => {
           <span v-else class="quiet">{{ l.source }} / {{ l.source_id }} ({{ t('not loaded yet') }})</span>
         </li>
       </ul>
-    </template>
+    </section>
 
-    <h2>{{ t('History') }}</h2>
-    <ol>
-      <li v-for="h in golden.history" :key="h.version" :value="h.version">
-        {{ say(h.reason) }} <span class="quiet">{{ say(h.actor) }}, {{ time(h.changed_at) }}</span>
-      </li>
-    </ol>
+    <section class="card">
+      <h2>{{ t('History') }}</h2>
+      <ol>
+        <li v-for="h in golden.history" :key="h.version" :value="h.version">
+          {{ say(h.reason) }} <span class="quiet">{{ say(h.actor) }}, {{ time(h.changed_at) }}</span>
+        </li>
+      </ol>
+    </section>
 
-    <template v-if="isAdmin">
+    <section v-if="isAdmin" class="card">
       <h2>{{ t('Personal data requests') }}</h2>
-      <p>
+      <p class="actions">
         <a class="button plain" :href="`/api/v1/golden/${golden.id}/export`" download>{{ t('Export everything held') }}</a>
         <button v-if="asked !== 'erase'" class="plain" @click="asked = 'erase'">{{ t('Erase this record') }}</button>
         <template v-else>
@@ -140,6 +142,6 @@ const linkLabel = (l: Link) => {
         </template>
       </p>
       <p class="quiet">{{ t('Erasing removes the record, its sources and its history. It cannot be undone, and a source that still holds the person will send them again.') }}</p>
-    </template>
+    </section>
   </template>
 </template>
