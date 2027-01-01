@@ -18,6 +18,7 @@ left and the [build plan](docs/plan.md) for the reasons behind it.
 - **Correct:** fix a value, split a wrong merge, map codes to a standard list. Matching never undoes a person's decision.
 - **Measure:** label a sample, see how often the rules are right, and get suggestions for better ones.
 - **Publish:** fast lookups, an ordered change feed and signed webhooks.
+- **Ask:** people connect their own Claude, ChatGPT or Gemini over the Model Context Protocol. The assistant sees what they may see, and it is off until an administrator turns it on.
 - **Control:** sign-in through any OpenID Connect or OAuth 2.0 service, three roles, a key for each source system, an audit log, and export or erasure of personal data.
 
 ## Guides
@@ -28,6 +29,7 @@ everyone without signing in.
 - [What open-mdm does](docs/introduction.md): the idea, an example and the words used
 - [How it works](docs/how-it-works.md): how records are compared, merged and turned into a golden record
 - [Using the web app](docs/using.md): loading files, deciding on duplicates, correcting values, roles
+- [AI assistants](docs/assistants.md): connecting Claude, ChatGPT and Gemini, security, troubleshooting
 - [Setting up a domain](docs/configuring.md): attributes, match rules, reference data, measuring quality
 - [Deployment](docs/deployment.md): settings, HTTPS, sign-in, backup, restore, upgrades, monitoring
 - [Integration](docs/integration.md): loading, lookups, change feed, webhooks

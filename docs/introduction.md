@@ -60,6 +60,7 @@ systems, and a question waiting for someone who can decide about Anh.
 | --- | --- |
 | Understand how it decides | [How it works](how-it-works.md) |
 | Load files, decide on duplicates, correct values | [Using the web app](using.md) |
+| Ask Claude, ChatGPT or Gemini about your records | [AI assistants](assistants.md) |
 | Change the rules or add a domain | [Setting up a domain](configuring.md) |
 | Connect another system | [Integration guide](integration.md) |
 | Install and run it | [Deployment guide](deployment.md) |

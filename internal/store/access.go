@@ -1,6 +1,7 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -17,6 +18,11 @@ type User struct {
 	Name      string    `json:"name"`
 	Role      string    `json:"role"`
 	LastLogin time.Time `json:"last_login"`
+}
+
+// Actor is how the user appears in the audit log and the history.
+func (u *User) Actor() string {
+	return cmp.Or(u.Email, u.Name, fmt.Sprintf("user:%d", u.ID))
 }
 
 type Key struct {

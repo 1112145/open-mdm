@@ -54,6 +54,10 @@ mdm.example.com {
 nginx also needs `proxy_set_header Host $host;` and `client_max_body_size 200m;`
 for large imports.
 
+People can use open-mdm from Claude, ChatGPT or Gemini only if it has a public
+address. What else this needs is under
+[What the server needs](assistants.md#what-the-server-needs).
+
 ## Sign-in
 
 Register open-mdm with your provider as a web application with this redirect
@@ -228,4 +232,5 @@ groups:
 - Under a record, an administrator can export everything held about it, or erase it with its sources and history. The audit log keeps that this happened, but no values.
 - Tell the source systems too. A source that still holds the person sends them again at the next load.
 - Refused rows of an import are deleted after 7 days.
+- AI assistants are off at first. Once an administrator turns them on, what an assistant reads goes to the company behind it. See [Security and privacy](assistants.md#security-and-privacy).
 - Backups keep erased people until they expire. Choose how long you keep them accordingly.

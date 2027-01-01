@@ -54,6 +54,9 @@ mdm.example.com {
 nginx cần thêm `proxy_set_header Host $host;`, và `client_max_body_size 200m;` để
 nhập được tệp lớn.
 
+Chỉ khi open-mdm có địa chỉ công khai thì mới dùng được từ Claude, ChatGPT hay Gemini.
+Những điều cần thêm nằm ở mục [Máy chủ cần có](assistants.md#máy-chủ-cần-có).
+
 ## Đăng nhập
 
 Đăng ký open-mdm với nhà cung cấp như một ứng dụng web, với địa chỉ chuyển hướng
@@ -227,4 +230,5 @@ cộng lại.
 - Trong mỗi bản ghi, quản trị viên có thể xuất mọi thứ đang lưu về nó, hoặc xoá sạch nó cùng các nguồn và lịch sử. Nhật ký thao tác ghi lại rằng việc này đã xảy ra, nhưng không ghi giá trị nào.
 - Hãy báo cả các hệ thống nguồn. Nguồn nào còn lưu người đó sẽ gửi lại ở lần nạp sau.
 - Các dòng bị từ chối khi nhập được xoá sau 7 ngày.
+- Trợ lý AI ban đầu tắt. Khi quản trị viên bật, những gì trợ lý đọc được gửi tới công ty cung cấp trợ lý. Xem [Bảo mật và riêng tư](assistants.md#bảo-mật-và-riêng-tư).
 - Bản sao lưu còn giữ những người đã xoá sạch cho tới khi hết hạn. Hãy chọn thời gian lưu cho phù hợp.

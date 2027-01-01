@@ -84,7 +84,7 @@ const linkLabel = (l: Link) => {
                 <strong>{{ golden.attributes[a.name] }}</strong>
                 <button v-if="isSteward" class="link" :aria-label="t('Correct {label}', { label: labelOf(a) })" @click="edit(a.name)">{{ t('Correct') }}</button>
                 <div v-if="correction(a.name)" class="quiet">
-                  {{ t('Corrected by {name}', { name: correction(a.name)?.actor ?? '' }) }}
+                  {{ t('Corrected by {name}', { name: say(correction(a.name)?.actor ?? '') }) }}
                   <button v-if="isSteward" class="link" :disabled="busy" @click="change(() => api('DELETE', path(a.name)))">{{ t('Use sources again') }}</button>
                 </div>
               </template>

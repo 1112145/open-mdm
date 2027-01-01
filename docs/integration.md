@@ -6,6 +6,9 @@ An administrator creates keys under Admin. Send one as `Authorization: Bearer
 mdm_...`. A key with a source may only load records of that source. A key
 without one may only read.
 
+For people who want to ask questions in Claude, ChatGPT or Gemini, see
+[AI assistants](assistants.md).
+
 ## Load records
 
 | Need | Call |

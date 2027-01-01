@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { api, me, domainLabel, useTask, type AuditEntry, type Items, type Key, type User, type Webhook } from './api'
+import AssistantSettings from './AssistantSettings.vue'
 import HelpLink from './HelpLink.vue'
 import { t, time } from './i18n'
 import { say } from './server'
@@ -165,6 +166,8 @@ const details = (d: AuditEntry['details']) =>
       <button :disabled="busy">{{ t('Add webhook') }}</button>
     </form>
   </section>
+
+  <AssistantSettings @changed="run(load)" />
 
   <section class="card">
     <h2>{{ t('Audit log') }}</h2>

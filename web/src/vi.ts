@@ -304,6 +304,107 @@ export const vi = {
   Details: 'Chi tiết',
   'Load older': 'Tải mục cũ hơn',
 
+  // AI assistants
+  'AI assistants': 'Trợ lý AI',
+  'App on a computer': 'Ứng dụng trên máy tính',
+  Copy: 'Chép',
+  Copied: 'Đã chép',
+  'Ask Claude, ChatGPT or Gemini about your records. The assistant works with your account and sees only what you may see here.':
+    'Hỏi Claude, ChatGPT hoặc Gemini về dữ liệu của bạn. Trợ lý dùng tài khoản của bạn và chỉ thấy những gì bạn được xem ở đây.',
+  'Connect an assistant': 'Kết nối trợ lý',
+  'Address for assistants': 'Địa chỉ dành cho trợ lý',
+  'Add this address in your assistant. Open MDM then opens, and you decide what the assistant may do.':
+    'Thêm địa chỉ này vào trợ lý của bạn. Open MDM sẽ mở ra để bạn quyết định trợ lý được làm gì.',
+  'Add to Claude': 'Thêm vào Claude',
+  'Steps for {name}': 'Các bước với {name}',
+  'Steps for other apps': 'Các bước với ứng dụng khác',
+  'An administrator has not turned on AI assistants yet.': 'Quản trị viên chưa bật trợ lý AI.',
+  'Open the settings': 'Mở cài đặt',
+  'Your connections': 'Kết nối của bạn',
+  'You have not connected an assistant.': 'Bạn chưa kết nối trợ lý nào.',
+  'May read and make changes. Last used {time}': 'Được đọc và thay đổi. Dùng gần nhất {time}',
+  'May only read. Last used {time}': 'Chỉ được đọc. Dùng gần nhất {time}',
+  Disconnect: 'Ngắt kết nối',
+  'Disconnect now': 'Ngắt ngay',
+  'A connection also ends after 30 days without use, and 30 days after your last sign-in here.':
+    'Kết nối cũng tự kết thúc sau 30 ngày không dùng, và sau 30 ngày kể từ lần cuối bạn đăng nhập vào đây.',
+  'What you can ask': 'Bạn có thể hỏi',
+  'Who is the customer with the phone number 090 123 4567, and which systems know them?':
+    'Khách hàng có số điện thoại 090 123 4567 là ai, và những hệ thống nào đang có họ?',
+  'Show me the ten pairs that are most likely duplicates and explain each.': 'Cho tôi xem mười cặp có khả năng trùng cao nhất và giải thích từng cặp.',
+  'Why were rows refused in the last load, and how do I fix them?': 'Vì sao có dòng bị từ chối trong lần nạp gần nhất, và sửa thế nào?',
+  'Suggest a standard code for each code that has no mapping.': 'Đề xuất mã chuẩn cho từng mã chưa ánh xạ.',
+  'Who corrected values this week?': 'Tuần này ai đã sửa giá trị?',
+  'Assistants can make mistakes. Check important answers in the record itself.':
+    'Trợ lý có thể sai. Với câu trả lời quan trọng, hãy kiểm tra lại trong chính bản ghi.',
+
+  // An assistant asks for permission
+  'An AI assistant wants to connect to your account. You decide after you have signed in.':
+    'Một trợ lý AI muốn kết nối với tài khoản của bạn. Bạn sẽ quyết định sau khi đăng nhập.',
+  'Going back to {name}…': 'Đang quay lại {name}…',
+  'Going back to the app…': 'Đang quay lại ứng dụng…',
+  'If nothing happens, close this page and look at the page or app where you started.':
+    'Nếu không thấy gì thay đổi, hãy đóng trang này và xem lại trang hoặc ứng dụng nơi bạn bắt đầu.',
+  'Connect {name} to Open MDM': 'Kết nối {name} với Open MDM',
+  'Connect an app on this computer to Open MDM': 'Kết nối ứng dụng trên máy tính này với Open MDM',
+  'It will work with your account, {name}, and will be able to:': 'Trợ lý sẽ dùng tài khoản của bạn, {name}, và có thể:',
+  'read golden records, their sources and history, possible duplicates, match quality and reference data':
+    'đọc bản ghi chuẩn, nguồn và lịch sử của chúng, các cặp nghi trùng, chất lượng so khớp và danh mục mã',
+  'see loads and the rows they refused': 'xem các lần nạp và những dòng bị từ chối',
+  'read the audit log': 'đọc nhật ký thao tác',
+  'Let it make changes too': 'Cho phép cả thay đổi',
+  'It can decide on duplicates, split records, correct golden values and map codes. The history shows your name with the assistant.':
+    'Trợ lý có thể quyết định các cặp nghi trùng, tách bản ghi, sửa giá trị chuẩn và ánh xạ mã. Lịch sử ghi tên bạn kèm tên trợ lý.',
+  'It can never load, delete, export or erase records, or change models, people and keys.':
+    'Trợ lý không bao giờ nạp, xoá, xuất hay xoá sạch bản ghi được, cũng không đổi được mô hình, người dùng và khoá.',
+  'This request comes from an app on this computer. We cannot tell which one it is.':
+    'Yêu cầu này đến từ một ứng dụng trên máy tính này. Chúng tôi không biết đó là ứng dụng nào.',
+  'Allow this only if you have just started to connect it yourself. The permission goes to {host}.':
+    'Chỉ cho phép nếu chính bạn vừa bắt đầu kết nối. Quyền sẽ được gửi tới {host}.',
+  'What the assistant reads, such as names, phone numbers and email addresses, is sent to the company behind it.':
+    'Những gì trợ lý đọc, như tên, số điện thoại và email, được gửi tới công ty cung cấp trợ lý.',
+  Allow: 'Cho phép',
+  'Do not allow': 'Không cho phép',
+  'You can disconnect it at any time on the page “AI assistants”.': 'Bạn có thể ngắt kết nối bất cứ lúc nào ở trang “Trợ lý AI”.',
+  'Start in the assistant, such as Claude, ChatGPT or Gemini. It then opens this page.':
+    'Hãy bắt đầu từ trợ lý, ví dụ Claude, ChatGPT hoặc Gemini. Trợ lý sẽ mở trang này.',
+  'An administrator chooses on the Admin page which assistants and apps people may connect.':
+    'Quản trị viên chọn ở trang Quản trị những trợ lý và ứng dụng được phép kết nối.',
+  'How to connect an assistant': 'Cách kết nối trợ lý',
+
+  // Settings for AI assistants
+  'On the web and in the apps, by Anthropic': 'Trên web và trong các ứng dụng, của Anthropic',
+  'On the web and in the apps, by OpenAI': 'Trên web và trong các ứng dụng, của OpenAI',
+  'The Gemini app and Antigravity, by Google': 'Ứng dụng Gemini và Antigravity, của Google',
+  'Such as Claude Code or Gemini CLI. open-mdm cannot tell these programs apart, so allow them only if people need them.':
+    'Ví dụ Claude Code hoặc Gemini CLI. open-mdm không phân biệt được các chương trình này, nên chỉ bật khi thật sự cần.',
+  'Assistants work for a person, so they need sign-in. Set it up first, as the deployment guide explains.':
+    'Trợ lý làm việc thay cho một người, nên cần có đăng nhập. Hãy thiết lập đăng nhập trước theo hướng dẫn triển khai.',
+  'People can connect their own AI assistant. It works with their account, sees only what they may see, and each person decides for themselves.':
+    'Mỗi người có thể kết nối trợ lý AI của mình. Trợ lý dùng tài khoản của họ, chỉ thấy những gì họ được xem, và mỗi người tự quyết định.',
+  'Assistants that people may connect': 'Các trợ lý được phép kết nối',
+  'Let assistants make changes': 'Cho phép trợ lý thay đổi',
+  'Stewards can then let an assistant decide on duplicates, split records, correct values and map codes. Each of them chooses this again when they connect. Without it, assistants only read.':
+    'Khi bật, người duyệt có thể cho trợ lý quyết định các cặp nghi trùng, tách bản ghi, sửa giá trị và ánh xạ mã. Mỗi người tự chọn lại lúc kết nối. Nếu tắt, trợ lý chỉ được đọc.',
+  'What an assistant reads is sent to the company behind it. Golden records hold personal data, so check first that this fits your rules and the law.':
+    'Những gì trợ lý đọc được gửi tới công ty cung cấp trợ lý. Bản ghi chuẩn chứa dữ liệu cá nhân, nên hãy kiểm tra trước xem điều này có đúng quy định của đơn vị và pháp luật không.',
+  'Saved.': 'Đã lưu.',
+  'Other apps': 'Ứng dụng khác',
+  'For assistants that need a client ID and a secret, such as Gemini Enterprise, and for apps on the internet that are not in the list.':
+    'Dành cho trợ lý cần client ID và mã bí mật, ví dụ Gemini Enterprise, và cho ứng dụng trên internet không có trong danh sách.',
+  'Enter these values in the app. The secret will not be shown again.': 'Hãy nhập các giá trị này vào ứng dụng. Mã bí mật sẽ không hiện lại.',
+  'Client ID': 'Client ID',
+  'Client secret': 'Mã bí mật (client secret)',
+  'Authorization URL': 'Authorization URL',
+  'Token URL': 'Token URL',
+  Scopes: 'Scopes',
+  App: 'Ứng dụng',
+  'Redirect URI': 'Redirect URI',
+  'Delete and end its connections': 'Xoá và ngắt các kết nối của nó',
+  'Name of the app': 'Tên ứng dụng',
+  'Redirect URI, as the app shows it': 'Redirect URI do ứng dụng cung cấp',
+  'Add app': 'Thêm ứng dụng',
+
   // Guide
   'Pages of the guide': 'Các trang hướng dẫn',
   'Previous: {title}': 'Trước: {title}',

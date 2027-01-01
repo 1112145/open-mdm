@@ -10,9 +10,20 @@ const router = useRouter()
 const error = ref('')
 const domain = ref('')
 
+// Signing in leaves the app. The page that the person wanted waits here.
+const wanted = 'wanted page'
+const remember = () => sessionStorage.setItem(wanted, route.fullPath)
+async function goBack() {
+  const page = sessionStorage.getItem(wanted)
+  sessionStorage.removeItem(wanted)
+  await router.isReady()
+  if (page && route.path === '/') await router.replace(page)
+}
+
 async function start() {
   try {
     me.value = await api<{ name: string; role: string }>('GET', '/me')
+    await goBack()
     if (me.value.role) await loadModels()
   } catch (e) {
     if (!signedOut.value) error.value = message(e)
@@ -54,6 +65,7 @@ const system = computed(() => {
   const all: Page[] = [
     { to: '/codes', label: t('Reference data'), icon: 'codes', show: known },
     { to: '/jobs', label: t('Jobs'), icon: 'jobs', show: known && isSteward.value },
+    { to: '/assistants', label: t('AI assistants'), icon: 'assistants', show: known },
     { to: '/admin', label: t('Admin'), icon: 'admin', show: known && isAdmin.value },
     { to: `/docs/${lang.value}`, label: t('Guide'), icon: 'guide', show: true, here: guide.value },
   ]
@@ -61,6 +73,8 @@ const system = computed(() => {
 })
 
 const guide = computed(() => route.path.startsWith('/docs'))
+// An assistant asks for permission there, so the page shows nothing else.
+const allow = computed(() => route.path === '/allow')
 // The language of the guide is part of its address, so that links keep it.
 async function speak(l: Language) {
   choose(l)
@@ -89,7 +103,7 @@ async function signOut() {
 </script>
 
 <template>
-  <div v-if="guide || (me?.role && !signedOut)" class="shell">
+  <div v-if="guide || (me?.role && !signedOut && !allow)" class="shell">
     <header class="side" :class="{ open }">
       <RouterLink to="/" class="brand"><img src="/icon.svg" alt="" />Open MDM</RouterLink>
       <button class="menu" :aria-label="t('Menu')" :aria-expanded="open" @click="open = !open"><Icon :name="open ? 'close' : 'menu'" /></button>
@@ -110,7 +124,7 @@ async function signOut() {
           </div>
           <button @click="signOut"><Icon name="leave" />{{ t('Sign out') }}</button>
         </template>
-        <a v-else-if="signedOut" href="/auth/login"><Icon name="leave" />{{ t('Sign in') }}</a>
+        <a v-else-if="signedOut" href="/auth/login" @click="remember"><Icon name="leave" />{{ t('Sign in') }}</a>
         <div class="languages">
           <button v-for="(name, l) in languages" :key="l" :lang="l" :aria-pressed="lang === l" @click="speak(l)">{{ name }}</button>
         </div>
@@ -123,14 +137,16 @@ async function signOut() {
     </main>
   </div>
 
-  <main v-else-if="signedOut || me || error" class="door">
+  <main v-else-if="signedOut || me || error" class="door" :class="{ wide: allow && !signedOut }">
     <p class="brand"><img src="/icon.svg" alt="" />Open MDM</p>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <template v-if="signedOut">
       <h1>{{ t('Sign in to continue') }}</h1>
-      <a class="button" href="/auth/login">{{ t('Sign in') }}</a>
+      <p v-if="allow">{{ t('An AI assistant wants to connect to your account. You decide after you have signed in.') }}</p>
+      <a class="button" href="/auth/login" @click="remember">{{ t('Sign in') }}</a>
       <p><RouterLink :to="`/docs/${lang}`">{{ t('New here? Read what open-mdm does and how to use it.') }}</RouterLink></p>
     </template>
+    <RouterView v-else-if="me?.role" :key="route.fullPath" />
     <template v-else-if="me">
       <h1>{{ t('No access yet') }}</h1>
       <p>{{ t('You are signed in as {name}. Ask an administrator to give you a role.', { name: me.name }) }}</p>

@@ -1,7 +1,9 @@
 import { createApp } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import AdminPage from './AdminPage.vue'
+import AllowPage from './AllowPage.vue'
 import App from './App.vue'
+import AssistantsPage from './AssistantsPage.vue'
 import CodeLists from './CodeLists.vue'
 import { lang } from './i18n'
 import GoldenDetail from './GoldenDetail.vue'
@@ -27,6 +29,8 @@ const router = createRouter({
     { path: '/new-domain', component: ModelEditor, props: { domain: '' } },
     { path: '/codes', component: CodeLists },
     { path: '/jobs', component: JobList },
+    { path: '/assistants', component: AssistantsPage },
+    { path: '/allow', component: AllowPage },
     { path: '/admin', component: AdminPage },
     { path: '/docs', redirect: () => `/docs/${lang.value}` },
     { path: '/docs/:language(en|vi)/:page?', component: () => import('./GuidePage.vue'), props: true },

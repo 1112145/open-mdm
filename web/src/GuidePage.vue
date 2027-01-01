@@ -11,6 +11,13 @@ const pages = ref<GuidePage[]>()
 const error = ref('')
 const at = computed(() => (props.page ? (pages.value?.findIndex((p) => p.name === props.page) ?? -1) : 0))
 const current = computed(() => pages.value?.[at.value])
+// The steps for assistants can be copied as they are, with the real address.
+const html = computed(() => {
+  const text = current.value?.html ?? ''
+  if (current.value?.name !== 'assistants' || !location.protocol.startsWith('https')) return text
+  const example = 'https://mdm.example.com'
+  return text.replaceAll(example, location.origin).replaceAll(encodeURIComponent(example), encodeURIComponent(location.origin))
+})
 const path = (p: GuidePage) => `/docs/${props.language}/${p.name}`
 
 function show() {
@@ -47,7 +54,7 @@ watch(() => route.hash, show, { flush: 'post' })
     </nav>
     <div v-if="current">
       <!-- Our own Markdown from docs/, turned into HTML when the app is built. -->
-      <article class="prose" v-html="current.html"></article>
+      <article class="prose" v-html="html"></article>
       <p class="turn">
         <RouterLink v-if="pages[at - 1]" :to="path(pages[at - 1]!)">{{ t('Previous: {title}', { title: pages[at - 1]!.title }) }}</RouterLink>
         <RouterLink v-if="pages[at + 1]" class="next" :to="path(pages[at + 1]!)">{{ t('Next: {title}', { title: pages[at + 1]!.title }) }}</RouterLink>

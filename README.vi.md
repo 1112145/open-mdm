@@ -17,6 +17,7 @@ một định nghĩa, viết ngay trong ứng dụng web. Ứng dụng có tiế
 - **Sửa:** sửa giá trị, tách bản ghi gộp nhầm, ánh xạ mã về danh mục chuẩn. Việc so khớp không bao giờ đảo ngược quyết định của con người.
 - **Đo:** gán nhãn một mẫu, xem quy tắc đúng đến đâu và nhận đề xuất tốt hơn.
 - **Công bố:** tra cứu nhanh, luồng thay đổi có thứ tự và webhook có chữ ký.
+- **Hỏi đáp:** mỗi người kết nối Claude, ChatGPT hoặc Gemini của mình qua Model Context Protocol. Trợ lý chỉ thấy những gì người đó được xem, và tính năng này tắt cho tới khi quản trị viên bật.
 - **Kiểm soát:** đăng nhập qua mọi dịch vụ OpenID Connect hoặc OAuth 2.0, ba vai trò, khoá riêng cho từng nguồn, nhật ký thao tác, xuất và xoá dữ liệu cá nhân.
 
 ## Tài liệu
@@ -26,6 +27,7 @@ Tài liệu này cũng nằm ngay trong ứng dụng web, đọc được mà kh
 - [open-mdm làm gì](docs/vi/introduction.md)
 - [Nguyên lý hoạt động](docs/vi/how-it-works.md)
 - [Sử dụng ứng dụng web](docs/vi/using.md)
+- [Trợ lý AI](docs/vi/assistants.md): kết nối Claude, ChatGPT và Gemini
 - [Thiết lập miền dữ liệu](docs/vi/configuring.md)
 - [Hướng dẫn tích hợp](docs/vi/integration.md)
 - [Hướng dẫn triển khai](docs/vi/deployment.md)

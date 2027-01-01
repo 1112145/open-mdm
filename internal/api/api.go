@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"regexp"
 	"strconv"
+	"strings"
 
 	"github.com/1112145/open-mdm/internal/auth"
 	"github.com/1112145/open-mdm/internal/store"
@@ -27,6 +28,8 @@ var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-
 type server struct {
 	store *store.Store
 	auth  *auth.Auth
+	// site is the address people use, or empty while sign-in is off.
+	site string
 }
 
 // access says who may use a route. API keys never reach routes meant for
@@ -62,6 +65,10 @@ var routes = []route{
 	{"GET /api/v1/domains/{domain}/reviews", view, (*server).listReviews},
 	{"GET /api/v1/domains/{domain}/quality", view, (*server).quality},
 	{"GET /api/v1/code-lists", view, (*server).codeLists},
+	{"GET /api/v1/permission", view, (*server).askPermission},
+	{"POST /api/v1/permission", view, (*server).givePermission},
+	{"GET /api/v1/my/assistants", view, (*server).myAssistants},
+	{"DELETE /api/v1/my/assistants/{id}", view, (*server).disconnect},
 
 	{"POST /api/v1/domains/{domain}/records", loading, (*server).ingest},
 	{"POST /api/v1/domains/{domain}/loads", loading, (*server).startLoad},
@@ -99,11 +106,15 @@ var routes = []route{
 	{"POST /api/v1/webhooks", admin, (*server).addWebhook},
 	{"PUT /api/v1/webhooks/{id}", admin, (*server).setWebhook},
 	{"DELETE /api/v1/webhooks/{id}", admin, (*server).deleteWebhook},
+	{"GET /api/v1/assistants", admin, (*server).getAssistants},
+	{"PUT /api/v1/assistants", admin, (*server).setAssistants},
+	{"POST /api/v1/assistants/apps", admin, (*server).addApp},
+	{"DELETE /api/v1/assistants/apps/{id}", admin, (*server).deleteApp},
 }
 
 // New returns the HTTP handler.
 func New(s *store.Store, web fs.FS, a *auth.Auth, m *Metrics) http.Handler {
-	h := &server{store: s, auth: a}
+	h := &server{store: s, auth: a, site: a.PublicURL()}
 	mux := http.NewServeMux()
 	for _, r := range routes {
 		mux.Handle(r.pattern, h.guard(r))
@@ -111,6 +122,8 @@ func New(s *store.Store, web fs.FS, a *auth.Auth, m *Metrics) http.Handler {
 	mux.HandleFunc("GET /api/v1/me", h.me)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) { writeError(w, http.StatusNotFound, "not found") })
 	a.Routes(mux)
+	h.oauthRoutes(mux)
+	mux.Handle("/mcp", h.assistantServer())
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
 		if err := s.Ping(r.Context()); err != nil {
@@ -123,7 +136,11 @@ func New(s *store.Store, web fs.FS, a *auth.Auth, m *Metrics) http.Handler {
 
 	// Refuses requests that change data when another site makes the browser
 	// send them.
-	return m.measure(secureHeaders(http.NewCrossOriginProtection().Handler(mux)))
+	protection := http.NewCrossOriginProtection()
+	for _, path := range fromElsewhere {
+		protection.AddInsecureBypassPattern(path)
+	}
+	return m.measure(secureHeaders(protection.Handler(mux)))
 }
 
 func secureHeaders(next http.Handler) http.Handler {
@@ -132,7 +149,7 @@ func secureHeaders(next http.Handler) http.Handler {
 		h.Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "same-origin")
-		if len(r.URL.Path) > 4 && r.URL.Path[:5] == "/api/" {
+		if p := r.URL.Path; p == "/mcp" || strings.HasPrefix(p, "/api/") || strings.HasPrefix(p, "/oauth/") {
 			h.Set("Cache-Control", "no-store")
 		}
 		next.ServeHTTP(w, r)
