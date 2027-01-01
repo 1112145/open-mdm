@@ -111,13 +111,21 @@ Tách cũng là một dấu hiệu: nếu phải tách thường xuyên thì
 Trang **Tác vụ** hiện các lần nạp, và việc so khớp lại sau khi đổi quy tắc. Tác vụ
 bị ngắt giữa chừng, ví dụ do khởi động lại, sẽ chạy tiếp từ chỗ dừng.
 
+## Hỏi trợ lý AI
+
+Ở trang **Trợ lý AI**, bạn kết nối Claude, ChatGPT hoặc Gemini của mình, nếu quản trị
+viên đã bật tính năng này. Sau đó bạn có thể hỏi về các bản ghi bằng lời của mình. Trang
+này liệt kê các kết nối của bạn và cho phép ngắt chúng. Từng bước có ở trang
+[Trợ lý AI](assistants.md).
+
 ## Quản trị
 
-Trang **Quản trị** có bốn phần:
+Trang **Quản trị** có năm phần:
 
 - **Người dùng:** tất cả những ai đã đăng nhập. Cấp vai trò cho họ, hoặc thu lại bằng "Không có quyền"; thay đổi có hiệu lực ngay.
 - **Khoá API:** mỗi hệ thống kết nối dùng một khoá. Khoá có ghi nguồn chỉ được nạp bản ghi của nguồn đó; khoá không ghi nguồn chỉ được đọc. Khoá chỉ hiện một lần.
 - **Webhook:** các địa chỉ nhận mọi thay đổi. Xem [hướng dẫn tích hợp](integration.md#webhook).
+- **Trợ lý AI:** những trợ lý được phép kết nối, và trợ lý có được thay đổi hay không. Ban đầu mục này tắt. Xem [Bật tính năng](assistants.md#bật-tính-năng).
 - **Nhật ký thao tác:** ai làm gì, lúc nào. Nhật ký không bao giờ chứa giá trị của bản ghi.
 
 Trong mỗi bản ghi chuẩn, quản trị viên còn thấy:

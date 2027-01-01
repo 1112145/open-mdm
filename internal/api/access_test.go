@@ -65,6 +65,7 @@ func TestEveryRouteChecksAccess(t *testing.T) {
 		"GET /api/v1/models": 1, "GET /api/v1/domains/{domain}/golden": 1, "GET /api/v1/domains/{domain}/lookup": 1,
 		"GET /api/v1/golden/{id}": 1, "GET /api/v1/changes": 1, "GET /api/v1/domains/{domain}/reviews": 1,
 		"GET /api/v1/domains/{domain}/quality": 1, "GET /api/v1/code-lists": 1,
+		"GET /api/v1/permission": 1, "POST /api/v1/permission": 1, "GET /api/v1/my/assistants": 1, "DELETE /api/v1/my/assistants/{id}": 1,
 		"POST /api/v1/domains/{domain}/records": 2, "POST /api/v1/domains/{domain}/loads": 2, "GET /api/v1/jobs/{id}": 2,
 		"GET /api/v1/jobs": 2, "GET /api/v1/jobs/{id}/bad-rows": 2, "POST /api/v1/domains/{domain}/csv/preview": 2,
 		"POST /api/v1/domains/{domain}/csv": 2, "POST /api/v1/reviews/{id}": 2, "POST /api/v1/source-records/{id}/split": 2,

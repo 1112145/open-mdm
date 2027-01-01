@@ -60,6 +60,7 @@ thống, và một câu hỏi về Anh đang chờ người có thể quyết đ
 | --- | --- |
 | Hiểu hệ thống quyết định ra sao | [Nguyên lý hoạt động](how-it-works.md) |
 | Nạp tệp, duyệt cặp nghi trùng, sửa giá trị | [Sử dụng ứng dụng web](using.md) |
+| Hỏi Claude, ChatGPT hoặc Gemini về dữ liệu | [Trợ lý AI](assistants.md) |
 | Đổi quy tắc hoặc thêm miền dữ liệu | [Thiết lập miền dữ liệu](configuring.md) |
 | Kết nối một hệ thống khác | [Hướng dẫn tích hợp](integration.md) |
 | Cài đặt và vận hành | [Hướng dẫn triển khai](deployment.md) |

@@ -9,7 +9,7 @@ import { Marked } from 'marked'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const folders = { en: join(root, 'docs'), vi: join(root, 'docs/vi') }
-const pages = ['introduction', 'how-it-works', 'using', 'configuring', 'integration', 'deployment', 'performance']
+const pages = ['introduction', 'how-it-works', 'using', 'assistants', 'configuring', 'integration', 'deployment', 'performance']
 const repository = 'https://github.com/1112145/open-mdm/blob/main/'
 const prefix = 'virtual:guide/'
 

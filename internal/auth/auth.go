@@ -32,7 +32,8 @@ const (
 	Admin
 )
 
-func roleOf(name string) Role {
+// RoleOf returns the role with this name, or -1.
+func RoleOf(name string) Role {
 	return Role(slices.Index([]string{"", "viewer", "steward", "admin"}, name))
 }
 
@@ -46,6 +47,8 @@ type Principal struct {
 	// that source; without one it may only read.
 	Key    bool
 	Source string
+	// UserID is set for people who have signed in.
+	UserID int64
 }
 
 type Config struct {
@@ -96,7 +99,7 @@ func New(ctx context.Context, cfg Config, s *store.Store) (*Auth, error) {
 	if err != nil || u.Host == "" || cfg.ClientID == "" {
 		return nil, errors.New("MDM_PUBLIC_URL and MDM_OAUTH_CLIENT_ID are required for sign-in")
 	}
-	if roleOf(cfg.DefaultRole) < 0 || cfg.DefaultRole == "admin" {
+	if RoleOf(cfg.DefaultRole) < 0 || cfg.DefaultRole == "admin" {
 		return nil, errors.New("MDM_DEFAULT_ROLE must be empty, viewer or steward")
 	}
 	a.oauth = oauth2.Config{
@@ -121,6 +124,14 @@ func New(ctx context.Context, cfg Config, s *store.Store) (*Auth, error) {
 		a.oauth.Endpoint = oauth2.Endpoint{AuthURL: cfg.AuthURL, TokenURL: cfg.TokenURL}
 	}
 	return a, nil
+}
+
+// PublicURL is the address people use, or empty while sign-in is off.
+func (a *Auth) PublicURL() string {
+	if a.cfg.Insecure {
+		return ""
+	}
+	return strings.TrimRight(a.cfg.PublicURL, "/")
 }
 
 func (a *Auth) secure() bool { return strings.HasPrefix(a.cfg.PublicURL, "https://") }
@@ -340,12 +351,5 @@ func (a *Auth) Identify(r *http.Request) (*Principal, error) {
 	if err != nil {
 		return nil, err
 	}
-	name := u.Email
-	if name == "" {
-		name = u.Name
-	}
-	if name == "" {
-		name = fmt.Sprintf("user:%d", u.ID)
-	}
-	return &Principal{Name: name, Role: roleOf(u.Role)}, nil
+	return &Principal{Name: u.Actor(), Role: RoleOf(u.Role), UserID: u.ID}, nil
 }

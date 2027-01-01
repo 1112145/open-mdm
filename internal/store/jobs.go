@@ -134,6 +134,9 @@ func (s *Store) Work(ctx context.Context) {
 			if _, err := s.pool.Exec(ctx, `DELETE FROM sessions WHERE expires_at < now()`); err != nil && ctx.Err() == nil {
 				slog.Error("clean up sessions", "error", err)
 			}
+			if err := s.cleanConnections(ctx); err != nil && ctx.Err() == nil {
+				slog.Error("clean up connections", "error", err)
+			}
 		}
 		if busy && err == nil {
 			continue

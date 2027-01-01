@@ -6,6 +6,8 @@ Quản trị viên tạo khoá ở trang Quản trị. Gửi khoá trong header 
 Bearer mdm_...`. Khoá có ghi nguồn chỉ được nạp bản ghi của nguồn đó. Khoá không ghi
 nguồn chỉ được đọc.
 
+Nếu muốn hỏi dữ liệu bằng Claude, ChatGPT hoặc Gemini, xem [Trợ lý AI](assistants.md).
+
 ## Nạp bản ghi
 
 | Nhu cầu | Lệnh gọi |

@@ -112,13 +112,21 @@ The **Jobs** page shows loads, and the matching that runs again after a change o
 the rules. A job that was interrupted, for example by a restart, continues where
 it stopped.
 
+## Ask an AI assistant
+
+On the **AI assistants** page you connect your own Claude, ChatGPT or Gemini, if
+an administrator has turned this on. You can then ask about records in your own
+words. The page lists your connections and ends them.
+[AI assistants](assistants.md) explains each step.
+
 ## Administer
 
-The **Admin** page has four parts:
+The **Admin** page has five parts:
 
 - **People:** everyone who has signed in. Give them a role, or take it away with "No access", which works at once.
 - **API keys:** one for each system that connects. A key with a source may only load records of that source; a key without one may only read. The key is shown once.
 - **Webhooks:** addresses that receive every change. See the [integration guide](integration.md#webhooks).
+- **AI assistants:** which assistants people may connect, and whether these may make changes. It is off at first. See [Turn it on](assistants.md#turn-it-on).
 - **Audit log:** who did what and when. It never holds values of a record.
 
 Under each golden record an administrator also finds:
