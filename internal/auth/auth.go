@@ -169,6 +169,10 @@ func (a *Auth) login(w http.ResponseWriter, r *http.Request) {
 	if a.verifier != nil {
 		options = append(options, oidc.Nonce(nonce))
 	}
+	// For another account than the one the browser is signed in with at the provider.
+	if r.FormValue("prompt") == "login" {
+		options = append(options, oauth2.SetAuthURLParam("prompt", "login"))
+	}
 	http.Redirect(w, r, a.oauth.AuthCodeURL(state, options...), http.StatusSeeOther)
 }
 

@@ -115,6 +115,9 @@ or be given to someone else.
 
 Signing out ends the session in open-mdm, not at the provider. On a shared
 computer, sign out there too, or the next person can sign in without a password.
+To change to another person, choose **Sign in with another account**: it asks the
+provider to show its sign-in page again (`prompt=login` of OpenID Connect). A
+provider without OpenID Connect may ignore that.
 
 If the provider has a certificate from a private authority, point
 `SSL_CERT_FILE` at a file with that authority's certificate. The file replaces

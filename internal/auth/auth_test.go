@@ -33,7 +33,7 @@ type provider struct {
 	claims   map[string]any // added to, or replacing, those of the id token
 	user     map[string]any // user information answer
 
-	challenge, nonce, redirect string
+	challenge, nonce, redirect, prompt string
 }
 
 func newProvider(t *testing.T) *provider {
@@ -60,7 +60,7 @@ func newProvider(t *testing.T) *provider {
 	})
 	mux.HandleFunc("/authorize", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
-		p.challenge, p.nonce, p.redirect = q.Get("code_challenge"), q.Get("nonce"), q.Get("redirect_uri")
+		p.challenge, p.nonce, p.redirect, p.prompt = q.Get("code_challenge"), q.Get("nonce"), q.Get("redirect_uri"), q.Get("prompt")
 		if q.Get("client_id") != "mdm" || q.Get("response_type") != "code" || q.Get("code_challenge_method") != "S256" {
 			t.Errorf("wrong request: %s", r.URL)
 		}
@@ -195,6 +195,18 @@ func TestOpenIDConnect(t *testing.T) {
 	p.claims = map[string]any{"sub": "u3"}
 	p.user = map[string]any{"sub": "u3", "email": "hoa@example.com"}
 	a.want("/auth/login", 200, "hoa@example.com viewer")
+}
+
+func TestAnotherAccount(t *testing.T) {
+	st, p := openStore(t), newProvider(t)
+	a := newApp(t, st, Config{Issuer: p.URL, DefaultRole: "viewer"})
+	p.claims = map[string]any{"email": "an@example.com"}
+	for query, want := range map[string]string{"": "", "?prompt=login": "login", "?prompt=none": ""} {
+		a.want("/auth/login"+query, 200, "an@example.com viewer")
+		if p.prompt != want {
+			t.Errorf("%q asks the provider for prompt %q, want %q", query, p.prompt, want)
+		}
+	}
 }
 
 // Microsoft Entra ID sends no email for accounts without a mailbox.

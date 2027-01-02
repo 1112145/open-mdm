@@ -144,6 +144,7 @@ async function signOut() {
       <h1>{{ t('Sign in to continue') }}</h1>
       <p v-if="allow">{{ t('An AI assistant wants to connect to your account. You decide after you have signed in.') }}</p>
       <a class="button" href="/auth/login" @click="remember">{{ t('Sign in') }}</a>
+      <a class="button plain" href="/auth/login?prompt=login" @click="remember">{{ t('Sign in with another account') }}</a>
       <p><RouterLink :to="`/docs/${lang}`">{{ t('New here? Read what open-mdm does and how to use it.') }}</RouterLink></p>
     </template>
     <RouterView v-else-if="me?.role" :key="route.fullPath" />

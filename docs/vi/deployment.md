@@ -114,7 +114,9 @@ người khác.
 
 Đăng xuất chỉ kết thúc phiên trong open-mdm, không kết thúc phiên ở nhà cung cấp.
 Trên máy dùng chung, hãy đăng xuất cả ở đó, nếu không người sau có thể đăng nhập mà
-không cần mật khẩu.
+không cần mật khẩu. Muốn đổi sang người khác thì chọn **Đăng nhập bằng tài khoản
+khác**: open-mdm yêu cầu nhà cung cấp hiện lại trang đăng nhập (`prompt=login` của
+OpenID Connect). Nhà cung cấp không có OpenID Connect có thể bỏ qua yêu cầu này.
 
 Nếu chứng chỉ của nhà cung cấp do một tổ chức nội bộ cấp, hãy trỏ `SSL_CERT_FILE` tới
 tệp chứa chứng chỉ của tổ chức đó. Tệp này thay cho danh sách có sẵn, nên hãy thêm cả

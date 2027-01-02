@@ -18,6 +18,7 @@ export const vi = {
   Guide: 'Hướng dẫn',
   'How this works': 'Cách hoạt động',
   'Sign in': 'Đăng nhập',
+  'Sign in with another account': 'Đăng nhập bằng tài khoản khác',
   'Sign out': 'Đăng xuất',
   'Sign-out failed ({status})': 'Đăng xuất không thành công ({status})',
   'Request failed ({status})': 'Yêu cầu không thành công ({status})',
