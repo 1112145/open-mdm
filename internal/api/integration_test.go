@@ -288,6 +288,93 @@ func TestToolsForDomains(t *testing.T) {
 	}
 }
 
+// Links and the search for typos can be taken out again, and old versions
+// brought back.
+func TestToolsToUndoADomain(t *testing.T) {
+	c, _, as := setupAssistant(t)
+	type typo struct {
+		Name string
+		With []string
+	}
+	type preview struct {
+		Definition struct {
+			Label    string
+			Links    []struct{ Name string }
+			Matching struct {
+				AutoThreshold float64 `json:"auto_threshold"`
+				Typo          *typo   `json:"typo_blocking"`
+			}
+		}
+	}
+	change := func(tool string, in args) string {
+		t.Helper()
+		in["domain"] = "customer"
+		return as.gets(tool, in)
+	}
+	look := func(in args) preview {
+		t.Helper()
+		return parse[preview](t, change("preview_domain", in))
+	}
+
+	for _, test := range []struct {
+		in   args
+		want *typo
+	}{
+		{args{}, &typo{"name", []string{"email", "phone"}}},
+		{args{"typo_blocking_with": []string{"phone"}}, &typo{"name", []string{"phone"}}},
+		{args{"typo_blocking_name": "address"}, &typo{"address", []string{"email", "phone"}}},
+		{args{"typo_blocking_with": []string{}}, nil},
+	} {
+		test.in["based_on"] = 1
+		if got := look(test.in).Definition.Matching.Typo; quote(got) != quote(test.want) {
+			t.Errorf("%v: got %s, want %s", test.in, quote(got), quote(test.want))
+		}
+	}
+	change("save_domain", args{"based_on": 1, "label": "Client", "auto_threshold": 0.97, "typo_blocking_with": []string{},
+		"links": []args{{"name": "buys_from", "label": "Buys from", "to": "supplier"}, {"name": "part_of", "label": "Part of", "to": "customer"}}})
+	for _, in := range []args{{"typo_blocking_with": []string{"phone"}}, {"typo_blocking_name": "name"}} {
+		in["domain"], in["based_on"] = "customer", 2
+		as.refuses("give both", "save_domain", in)
+	}
+	as.refuses("unknown attribute", "save_domain", args{"domain": "customer", "based_on": 2, "typo_blocking_name": "name", "typo_blocking_with": []string{"x"}})
+	if got := look(args{"based_on": 2, "typo_blocking_name": "name", "typo_blocking_with": []string{"phone"}}); quote(got.Definition.Matching.Typo) != quote(typo{"name", []string{"phone"}}) {
+		t.Errorf("%+v", got)
+	}
+
+	as.refuses(`no link "x"`, "save_domain", args{"domain": "customer", "based_on": 2, "remove_links": []string{"x"}})
+	sent := sends("web", "1", "name", "Bình")
+	sent["links"] = []args{{"type": "buys_from", "source": "erp", "source_id": "s1"}}
+	as.gets("load_records", args{"domain": "customer", "records": []args{sent}})
+	change("save_domain", args{"based_on": 2, "remove_links": []string{"buys_from"}})
+	if got := look(args{"based_on": 3}).Definition.Links; len(got) != 2 || got[0].Name != "contact_of" || got[1].Name != "part_of" {
+		t.Errorf("%+v", got)
+	}
+	as.refuses("buys_from", "load_records", args{"domain": "customer", "records": []args{sent}})
+
+	list := as.gets("list_domain_versions", args{"domain": "customer"})
+	contains(t, list, `{"versions":[{"version":3,"actor":"admin@example.com (through Claude)","created_at":"`, `{"version":1,"actor":"`)
+	if strings.Contains(list, "matching") {
+		t.Errorf("the list has the definitions: %s", list)
+	}
+	as.refuses("The domains are: customer", "list_domain_versions", args{"domain": "x"})
+	as.refuses("has no version 9", "save_domain", args{"domain": "customer", "based_on": 3, "restore_version": 9})
+	as.refuses("has no version 1", "save_domain", args{"domain": "x", "based_on": 0, "restore_version": 1})
+	as.refuses("at version 3", "save_domain", args{"domain": "customer", "based_on": 1, "restore_version": 1})
+
+	// The old version comes back as it was, and further changes apply to it.
+	first, err := c.st.ModelAt(t.Context(), "customer", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := look(args{"based_on": 3, "restore_version": 2, "label": "Buyer"}).Definition; got.Label != "Buyer" || got.Matching.AutoThreshold != 0.97 || len(got.Links) != 3 {
+		t.Errorf("%+v", got)
+	}
+	contains(t, change("save_domain", args{"based_on": 3, "restore_version": 1}), `"version":4`)
+	if now, err := c.st.Model(t.Context(), "customer"); err != nil || now.Version != 4 || quote(now) != quote(first) {
+		t.Errorf("%v\ngot  %s\nwant %s", err, quote(now), quote(first))
+	}
+}
+
 func TestToolsForAccess(t *testing.T) {
 	c, admin, as := setupAssistant(t)
 	as.refuses("needs a source", "create_api_key", args{"name": "CRM", "access": "load"})

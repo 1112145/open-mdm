@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -356,6 +357,7 @@ type linkChange struct {
 type domainChange struct {
 	Domain         string           `json:"domain" jsonschema:"The name of the domain. For a new one: lowercase letters, digits and _."`
 	BasedOn        int              `json:"based_on" jsonschema:"The version from get_domain, or 0 to create a new domain."`
+	Restore        int              `json:"restore_version,omitempty" jsonschema:"Go back to this version from list_domain_versions. All other parameters then change that version instead of the current one."`
 	Label          string           `json:"label,omitempty" jsonschema:"What people see. A new domain needs it."`
 	LabelVi        string           `json:"label_vi,omitempty" jsonschema:"The label in Vietnamese."`
 	CountryCode    string           `json:"country_code,omitempty" jsonschema:"The calling code for phone numbers without one, such as 84."`
@@ -363,12 +365,15 @@ type domainChange struct {
 	Remove         []string         `json:"remove_attributes,omitempty" jsonschema:"Names of attributes to remove, with their rules."`
 	SourcePriority []string         `json:"source_priority,omitempty" jsonschema:"All sources, most trusted first."`
 	Lookup         []string         `json:"blocking,omitempty" jsonschema:"All attributes by which duplicates are found and records are looked up. Records that share none of them are never compared."`
+	TypoWith       []string         `json:"typo_blocking_with,omitempty" jsonschema:"Also compare records that share no value of blocking because of a typo: those with the same initials in typo_blocking_name and half of one of these attributes. Loading gets slower. An empty list turns it off."`
+	TypoName       string           `json:"typo_blocking_name,omitempty" jsonschema:"The attribute with the initials, such as name."`
 	Rules          []ruleInput      `json:"rules,omitempty" jsonschema:"All matching rules. They replace the old ones."`
 	AutoThreshold  float64          `json:"auto_threshold,omitempty" jsonschema:"Records merge by themselves from this score, 0 to 1."`
 	AutoWeight     float64          `json:"auto_min_weight,omitempty" jsonschema:"and only if the attributes that both records have weigh at least this much."`
 	Review         float64          `json:"review_threshold,omitempty" jsonschema:"A person is asked from this score."`
 	ReviewWeight   float64          `json:"review_min_weight,omitempty" jsonschema:"and only if the attributes that both records have weigh at least this much."`
 	Links          []linkChange     `json:"links,omitempty" jsonschema:"Links to other domains to add or to replace."`
+	RemoveLinks    []string         `json:"remove_links,omitempty" jsonschema:"Names of links to remove. Records that still come with such a link are refused."`
 }
 
 var domainChoices = map[string][]any{
@@ -417,6 +422,14 @@ func (h *server) changed(ctx context.Context, in domainChange) (*model.Model, er
 		return nil, err
 	case i >= 0 && in.BasedOn != models[i].Version:
 		return nil, problem(fmt.Sprintf("The domain %q is there already, at version %d. Read it again with get_domain and base the change on that.", in.Domain, models[i].Version))
+	case in.Restore != 0:
+		m, err = h.store.ModelAt(ctx, in.Domain, in.Restore)
+		if errors.Is(err, store.ErrNotFound) {
+			return nil, problem(fmt.Sprintf("The domain %q has no version %d. list_domain_versions has those that there are.", in.Domain, in.Restore))
+		}
+		if err != nil {
+			return nil, err
+		}
 	case i >= 0:
 		// The store shares its models, so this needs a copy of its own.
 		raw, err := json.Marshal(models[i].Model)
@@ -471,6 +484,13 @@ func (h *server) changed(ctx context.Context, in domainChange) (*model.Model, er
 			m.Attributes = append(m.Attributes, a)
 		}
 	}
+	for _, name := range in.RemoveLinks {
+		i := slices.IndexFunc(m.Links, func(l model.Link) bool { return l.Name == name })
+		if i < 0 {
+			return nil, problem(fmt.Sprintf("The domain has no link %q.", name))
+		}
+		m.Links = slices.Delete(m.Links, i, i+1)
+	}
 	for _, x := range in.Links {
 		if _, err := h.domain(ctx, x.To); err != nil && x.To != in.Domain {
 			return nil, err
@@ -487,6 +507,24 @@ func (h *server) changed(ctx context.Context, in domainChange) (*model.Model, er
 
 	if in.Lookup != nil {
 		g.Blocking = in.Lookup
+	}
+	if in.TypoWith != nil || in.TypoName != "" {
+		t := model.Typo{}
+		if g.TypoBlocking != nil {
+			t = *g.TypoBlocking
+		}
+		if in.TypoWith != nil {
+			t.With = in.TypoWith
+		}
+		put(&t.Name, in.TypoName)
+		switch {
+		case in.TypoWith != nil && len(in.TypoWith) == 0:
+			g.TypoBlocking = nil
+		case t.Name == "" || len(t.With) == 0:
+			return nil, problem("To find duplicates with a typo, give both typo_blocking_name and typo_blocking_with.")
+		default:
+			g.TypoBlocking = &t
+		}
 	}
 	if g.Method == "statistical" && (in.Rules != nil || in.AutoThreshold != 0 || in.AutoWeight != 0 || in.Review != 0 || in.ReviewWeight != 0) {
 		return nil, problem("This domain uses the statistical method, which has learned its own rules. An administrator changes them on the page " + h.site + "/#/d/" + m.Name + "/model.")
@@ -519,6 +557,27 @@ func (h *server) changed(ctx context.Context, in domainChange) (*model.Model, er
 }
 
 func (h *server) domainTools(b *toolbox) {
+	type version struct {
+		Version   int       `json:"version"`
+		Actor     string    `json:"actor"`
+		CreatedAt time.Time `json:"created_at"`
+	}
+	add(b, tool{name: "list_domain_versions", title: "List the versions of a domain", role: auth.Admin,
+		about: "Lists who changed the definition of a domain and when, newest first, at most 100 versions. To see an old version and what it would do today, use preview_domain with restore_version, and to go back to it, save_domain."},
+		func(ctx context.Context, _ *visitor, in struct {
+			Domain string `json:"domain" jsonschema:"The name of a domain from list_domains."`
+		}) (any, error) {
+			if _, err := h.domain(ctx, in.Domain); err != nil {
+				return nil, err
+			}
+			found, err := h.store.ModelHistory(ctx, in.Domain)
+			versions := make([]version, len(found))
+			for i, v := range found {
+				versions[i] = version{v.Version, v.Actor, v.CreatedAt}
+			}
+			return map[string]any{"versions": versions}, err
+		})
+
 	add(b, tool{name: "preview_domain", title: "Preview a change of a domain", role: auth.Admin, setup: true, choices: domainChoices,
 		about: "Says what a new domain, or a change of one, would look like and do, and stores nothing. It takes the same parameters as save_domain. effect comes from up to 2,000 random records: moves counts the pairs that would be decided differently, such as \"review > auto\" for pairs that now wait for a person and would then merge, new_issues the values that would no longer be used and fixed_issues those that would be used again."},
 		func(ctx context.Context, _ *visitor, in domainChange) (any, error) {
@@ -534,7 +593,7 @@ func (h *server) domainTools(b *toolbox) {
 		})
 
 	add(b, tool{name: "save_domain", title: "Create or change a domain", role: auth.Admin, setup: true, write: true, choices: domainChoices,
-		about: "Creates a domain, such as product, or changes one. Settings that you leave out stay as they are. A new domain merges from a score of 0.95 and asks from 0.8, unless you say otherwise; without rules it never merges. Run preview_domain with the same parameters first, show the person the result and ask. All records are matched again afterwards; follow it with list_jobs. Records that are merged already stay together, so loose rules cannot simply be taken back."},
+		about: "Creates a domain, such as product, or changes one. Settings that you leave out stay as they are. A new domain merges from a score of 0.95 and asks from 0.8, unless you say otherwise; without rules it never merges. restore_version goes back to an old version, which becomes a new one. Run preview_domain with the same parameters first, show the person the result and ask. All records are matched again afterwards; follow it with list_jobs. Records that are merged already stay together, so loose rules cannot simply be taken back."},
 		func(ctx context.Context, v *visitor, in domainChange) (any, error) {
 			m, err := h.changed(ctx, in)
 			if err != nil {

@@ -475,6 +475,7 @@ func TestToolsOfEachPerson(t *testing.T) {
 		"list_domains", "list_duplicates", "list_records", "list_sources", "lookup_record", "search"}
 	reads := append([]string{"get_job", "list_jobs", "list_refused_rows"}, view...)
 	writes := []string{"correct_value", "decide_duplicate", "map_codes", "remove_correction", "split_record"}
+	review := []string{"list_audit_log", "list_domain_versions"}
 	send := []string{"check_records", "load_records", "save_code_list"}
 	connect := append([]string{"add_webhook", "create_api_key", "delete_source_record", "delete_webhook", "list_api_keys", "list_webhooks",
 		"preview_domain", "revoke_api_key", "save_domain", "set_webhook", "test_webhook"}, send...)
@@ -489,8 +490,8 @@ func TestToolsOfEachPerson(t *testing.T) {
 		{steward, false, false, reads},
 		{steward, true, false, slices.Concat(reads, writes)},
 		{steward, false, true, slices.Concat(reads, send)},
-		{admin, true, false, slices.Concat(reads, writes, []string{"list_audit_log"})},
-		{admin, true, true, slices.Concat(reads, writes, connect, []string{"list_audit_log"})},
+		{admin, true, false, slices.Concat(reads, writes, review)},
+		{admin, true, true, slices.Concat(reads, writes, connect, review)},
 	} {
 		as := test.who.connect("claude", claudeCallback, test.write, test.setup)
 		slices.Sort(test.want)
@@ -526,7 +527,7 @@ func TestToolsOfEachPerson(t *testing.T) {
 
 	// What is not in the list does not work either.
 	as := viewer.connect("claude", claudeCallback, true, true)
-	for _, name := range slices.Concat(writes, connect, []string{"list_jobs", "list_audit_log"}) {
+	for _, name := range slices.Concat(writes, connect, review, []string{"list_jobs"}) {
 		as.refuses("may not do that", name, args{})
 	}
 	as = steward.connect("claude", claudeCallback, true, true)
@@ -591,7 +592,7 @@ func TestToolDescriptions(t *testing.T) {
 		"save_domain", "set_webhook", "test_webhook"}
 	look := []string{"check_records", "list_api_keys", "list_webhooks", "preview_domain"}
 	tools := parse[struct{ Result mcp.ListToolsResult }](t, w.Body.String()).Result.Tools
-	if len(tools) != 36 {
+	if len(tools) != 37 {
 		t.Errorf("%d tools", len(tools))
 	}
 	for _, tool := range tools {

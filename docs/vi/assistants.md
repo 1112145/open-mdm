@@ -232,7 +232,8 @@ thử bản ghi và tạo quyền truy cập. Trợ lý biết viết mã, như 
 | Biết cần gửi gì, gửi thế nào | `get_integration_guide`, `get_domain`, `get_reference_data` |
 | Thử bản ghi mà không lưu, hoặc xem một đối tượng đã có chưa | `check_records` |
 | Nạp vài bản ghi, hoặc bỏ bản ghi thử | `load_records`, `delete_source_record` |
-| Thêm thuộc tính, quy tắc hoặc cả một miền dữ liệu | `preview_domain`, `save_domain` |
+| Thêm thuộc tính, quy tắc, liên kết hoặc cả một miền dữ liệu | `preview_domain`, `save_domain` |
+| Xem ai đã sửa một miền dữ liệu, hoặc quay về phiên bản cũ | `list_domain_versions`, `preview_domain`, `save_domain` |
 | Chuyển đổi mã của hệ thống kia | `save_code_list`, `map_codes` |
 | Cho một hệ thống gửi hoặc đọc bản ghi | `create_api_key`, `list_api_keys`, `revoke_api_key` |
 | Gửi thay đổi sang một hệ thống | `add_webhook`, `test_webhook`, `list_webhooks`, `set_webhook`, `delete_webhook` |
@@ -301,7 +302,7 @@ chờ bản cập nhật, hoặc sửa danh sách trong [oauth.go](../../interna
 | --- | --- | --- | --- |
 | `get_my_profile`, `list_domains`, `search`, `fetch`, `list_records`, `lookup_record`, `list_duplicates`, `get_quality`, `get_reference_data`, `get_integration_guide`, `get_domain`, `list_sources`, `list_changes` | Người xem | `mdm.read` | |
 | `list_jobs`, `list_refused_rows`, `get_job` | Người duyệt | `mdm.read` | |
-| `list_audit_log` | Quản trị viên | `mdm.read` | |
+| `list_audit_log`, `list_domain_versions` | Quản trị viên | `mdm.read` | |
 | `decide_duplicate`, `split_record`, `correct_value`, `remove_correction`, `map_codes` | Người duyệt | `mdm.write` | Có |
 | `check_records` | Người duyệt | `mdm.setup` | |
 | `load_records`, `save_code_list` | Người duyệt | `mdm.setup` | Có |

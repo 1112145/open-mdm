@@ -58,6 +58,11 @@ func (s *Store) Model(ctx context.Context, entityType string) (*model.Model, err
 	return s.model(ctx, s.pool, entityType)
 }
 
+// ModelAt returns an old version of the definition of a domain.
+func (s *Store) ModelAt(ctx context.Context, entityType string, version int) (*model.Model, error) {
+	return readModel(ctx, s.pool, entityType, version)
+}
+
 type ModelVersion struct {
 	*model.Model
 	Version int `json:"version"`

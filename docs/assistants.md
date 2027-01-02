@@ -233,7 +233,8 @@ Code, can then write the program that sends the records.
 | Know what to send, and how | `get_integration_guide`, `get_domain`, `get_reference_data` |
 | Try records without storing them, or find out whether something is known already | `check_records` |
 | Load a few records, or take a test back | `load_records`, `delete_source_record` |
-| Add an attribute, a rule or a whole domain | `preview_domain`, `save_domain` |
+| Add an attribute, a rule, a link or a whole domain | `preview_domain`, `save_domain` |
+| See who changed a domain, or go back to an old version | `list_domain_versions`, `preview_domain`, `save_domain` |
 | Translate codes of the other system | `save_code_list`, `map_codes` |
 | Let a system send or read records | `create_api_key`, `list_api_keys`, `revoke_api_key` |
 | Send changes to a system | `add_webhook`, `test_webhook`, `list_webhooks`, `set_webhook`, `delete_webhook` |
@@ -302,7 +303,7 @@ update, or change the list in [oauth.go](../internal/oauth/oauth.go).
 | --- | --- | --- | --- |
 | `get_my_profile`, `list_domains`, `search`, `fetch`, `list_records`, `lookup_record`, `list_duplicates`, `get_quality`, `get_reference_data`, `get_integration_guide`, `get_domain`, `list_sources`, `list_changes` | Viewer | `mdm.read` | |
 | `list_jobs`, `list_refused_rows`, `get_job` | Steward | `mdm.read` | |
-| `list_audit_log` | Administrator | `mdm.read` | |
+| `list_audit_log`, `list_domain_versions` | Administrator | `mdm.read` | |
 | `decide_duplicate`, `split_record`, `correct_value`, `remove_correction`, `map_codes` | Steward | `mdm.write` | Yes |
 | `check_records` | Steward | `mdm.setup` | |
 | `load_records`, `save_code_list` | Steward | `mdm.setup` | Yes |
