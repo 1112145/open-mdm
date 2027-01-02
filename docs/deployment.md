@@ -17,7 +17,7 @@ token that may read packages, or build the image yourself with `docker build`.
 ```sh
 docker run -d --name open-mdm --restart unless-stopped \
   -p 127.0.0.1:8080:8080 -p 127.0.0.1:9090:9090 \
-  --env-file /etc/open-mdm.env ghcr.io/1112145/open-mdm:v0.3.0
+  --env-file /etc/open-mdm.env ghcr.io/1112145/open-mdm:v0.3.1
 ```
 
 ## Settings
