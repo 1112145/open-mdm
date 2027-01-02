@@ -1,6 +1,8 @@
 package api
 
 import (
+	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 
@@ -171,6 +173,16 @@ func (h *server) listWebhooks(w http.ResponseWriter, r *http.Request) {
 	reply(w, r, list(items), err)
 }
 
+// newWebhook returns the secret once. Administrators cannot see it again.
+func (h *server) newWebhook(ctx context.Context, address, actor string) (id int64, secret string, err error) {
+	if u, err := url.Parse(address); err != nil || u.Scheme != "https" && u.Scheme != "http" || u.Host == "" || u.User != nil {
+		return 0, "", fmt.Errorf("%w: url must be an http or https address without a password", store.ErrInvalid)
+	}
+	secret = store.NewSecret()
+	id, err = h.store.AddWebhook(ctx, address, secret, actor)
+	return id, secret, err
+}
+
 func (h *server) addWebhook(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		URL string `json:"url"`
@@ -178,12 +190,7 @@ func (h *server) addWebhook(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &body) {
 		return
 	}
-	if u, err := url.Parse(body.URL); err != nil || u.Scheme != "https" && u.Scheme != "http" || u.Host == "" || u.User != nil {
-		writeError(w, http.StatusUnprocessableEntity, "url must be an http or https address without a password")
-		return
-	}
-	secret := store.NewSecret()
-	id, err := h.store.AddWebhook(r.Context(), body.URL, secret, who(r).Name)
+	id, secret, err := h.newWebhook(r.Context(), body.URL, who(r).Name)
 	reply(w, r, map[string]any{"id": id, "secret": secret}, err)
 }
 

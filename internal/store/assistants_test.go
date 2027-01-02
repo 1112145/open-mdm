@@ -16,7 +16,7 @@ func TestConnectionsEnd(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := s.SetAssistants(ctx, oauth.Assistants, true, "test"); err != nil {
+	if err := s.SetAssistants(ctx, oauth.Assistants, true, false, "test"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.SignIn(ctx, "test", "an", "an@example.com", "An", "steward", false, time.Hour); err != nil {

@@ -18,13 +18,15 @@ this person may see, and nothing else.
 
 | Role | What the assistant can do |
 | --- | --- |
-| Viewer | Search and read golden records with their sources and history, possible duplicates, match quality and reference data |
+| Viewer | Search and read golden records with their sources, history and changes, possible duplicates, match quality, domains and reference data, and explain how to [connect another system](#connect-another-system) |
 | Steward | Also see loads and the rows they refused |
 | Steward, if they allow changes | Also decide on duplicates, split records, correct golden values and map codes |
+| Steward, if they allow integrations | Also check and load records, and add code lists |
 | Administrator | Also read the audit log |
+| Administrator, if they allow integrations | Also create and change domains, delete source records, and manage API keys and webhooks |
 
-No assistant can load, delete, export or erase records, change a model, label
-pairs for the quality report, or manage people, keys and webhooks.
+No assistant can export or erase records, label pairs for the quality report, or
+manage people.
 
 Decisions of an assistant count like those of the person. The history of the
 record names both, for example "lan@example.com (through Claude)", and a wrong
@@ -40,8 +42,9 @@ It is off until an administrator turns it on. Assistants work for a person, so
 3. Tick the assistants that people may connect.
    - **Claude**, **ChatGPT** and **Gemini** are the services of Anthropic, OpenAI and Google.
    - **App on a computer** is for programs such as Claude Code and Gemini CLI. open-mdm cannot tell these programs apart, so tick it only if people need it.
-4. Decide about **Let assistants make changes**. Without it, assistants only read. With it, each steward decides again when they connect.
-5. Press **Save**. The address for assistants appears below, such as `https://mdm.example.com/mcp`.
+4. Decide about **Let assistants make changes**. With it, stewards can let an assistant decide on duplicates and correct records.
+5. Decide about **Let assistants set up integrations**. It is for the time in which you [connect another system](#connect-another-system). Without these two, assistants only read. With them, each person decides again when they connect.
+6. Press **Save**. The address for assistants appears below, such as `https://mdm.example.com/mcp`.
 
 ### What the server needs
 
@@ -166,7 +169,7 @@ Google needs a client ID and a secret for this product.
    | Authorization URL | `https://mdm.example.com/oauth/authorize` |
    | Token URL | `https://mdm.example.com/oauth/token` |
    | Client ID and Client Secret | As shown by open-mdm |
-   | Scopes | `mdm.read mdm.write`, or only `mdm.read` |
+   | Scopes | `mdm.read`, and `mdm.write` and `mdm.setup` if you allow them |
    | Enable PKCE Support | On |
 
 5. Select **Verify Auth**, sign in to open-mdm and press **Allow**. Then select **Continue**, enter a location and a name, and select **Create**.
@@ -210,12 +213,43 @@ npx @modelcontextprotocol/inspector
 Select **Add Servers → Add manually**, choose the transport **Streamable HTTP**,
 enter the address and turn on the connection.
 
+## Connect another system
+
+An assistant can do most of the work of connecting a CRM, a shop or an ERP
+system. It reads your domain and the [integration guide](integration.md), tries
+the records and creates the access. An assistant that writes code, such as Claude
+Code, can then write the program that sends the records.
+
+1. On the **Admin** page, an administrator ticks **Let assistants set up integrations** and saves.
+2. Connect the assistant, or disconnect it and connect it again. On the page that asks for your permission, tick **Let it set up integrations too**.
+3. Describe the system: "Our CRM should send its customers to Open MDM. Here are three of its records. Check how they fit."
+4. Look at what the check says. Nothing is stored yet. If a value is refused or an attribute is missing, decide whether to change the record or the domain.
+5. Let the assistant create what is needed, for example a key that may only send records of the source `crm`, or a webhook for changes.
+6. After the first records have arrived, ask "Which systems have sent records, and were values refused?"
+7. Turn **Let assistants set up integrations** off again. That stops it at once for everyone. Keys and webhooks go on working.
+
+| You want to | Tools |
+| --- | --- |
+| Know what to send, and how | `get_integration_guide`, `get_domain`, `get_reference_data` |
+| Try records without storing them, or find out whether something is known already | `check_records` |
+| Load a few records, or take a test back | `load_records`, `delete_source_record` |
+| Add an attribute, a rule or a whole domain | `preview_domain`, `save_domain` |
+| Translate codes of the other system | `save_code_list`, `map_codes` |
+| Let a system send or read records | `create_api_key`, `list_api_keys`, `revoke_api_key` |
+| Send changes to a system | `add_webhook`, `test_webhook`, `list_webhooks`, `set_webhook`, `delete_webhook` |
+| See whether it works | `list_sources`, `list_changes`, `list_jobs`, `get_job`, `list_refused_rows` |
+
+An assistant loads at most 200 records at once. For more, use the
+[HTTP API](integration.md) or upload a CSV file.
+
 ## Security and privacy
 
 - **What an assistant reads leaves your server.** It goes to the company behind the assistant, under the terms of the account that the person has there. Golden records hold names, phone numbers, addresses and whatever else your sources send. Check whether this fits your rules and the law before you turn it on, and whether you need business accounts with the assistant.
 - **Everyone decides for themselves.** open-mdm always asks, shows which app is asking and with which account, and sends the permission only to the known address of this assistant.
 - **A stranger can send a link that asks for permission.** People should press **Allow** only right after they have started to connect the assistant themselves. The page says so too.
-- **Records can contain instructions for an assistant.** A customer could type text into a form that tries to mislead it. That is why assistants cannot export, erase or manage anything, and why every change is recorded with the name of the assistant. A merge can be split and a correction removed, but a pair that was kept apart or split does not come back by itself. For more safety, leave **Let assistants make changes** off.
+- **Records can contain instructions for an assistant.** A customer could type text into a form that tries to mislead it. That is why assistants cannot export or erase records or manage people, and why every change is recorded with the name of the assistant. A merge can be split and a correction removed, but a pair that was kept apart or split does not come back by itself. For more safety, leave **Let assistants make changes** off.
+- **Setting up integrations is the strongest permission.** A webhook sends every later change to an address, and a key to read opens all golden records, both also after the assistant is disconnected. So leave it off unless you are connecting a system, let your assistant ask before each of these tools, and compare the address and the access with what you wanted. The Admin page lists all keys and webhooks.
+- **New keys and secrets are part of the chat.** The assistant has to read them to pass them on, so they go to its company too. If that is not acceptable, create them on the Admin page yourself.
 - **A connection ends** when the person disconnects it or loses their role, after 30 days without use, and 30 days after the person's last sign-in to open-mdm. So someone who was removed from your sign-in service loses the assistant too, at the latest after 30 days; set their role to "No access" to stop it at once. Turning an assistant off on the Admin page stops all its connections immediately.
 - **The audit log** shows who connected which assistant and every change an assistant made. What an assistant reads is not recorded there.
 - **There is a limit** of 120 calls per minute and person.
@@ -233,7 +267,7 @@ enter the address and turn on the connection.
 | Gemini: the connection is gone after signing in | Go back to the page of Gemini and select **Connect** a second time |
 | Gemini: "Session token is expired" | Start again and finish within 15 minutes |
 | ChatGPT: new tools are missing, or it still offers old ones | Open the plugin and select **Refresh** |
-| "This connection may only read" | Disconnect the assistant on the page **AI assistants**, connect it again and tick **Let it make changes too**. The choice is there only for stewards and administrators, and only if changes are allowed on the Admin page |
+| "This connection may not make changes" or "may not set up integrations" | Disconnect the assistant on the page **AI assistants**, connect it again and tick **Let it make changes too** or **Let it set up integrations too**. The choices are there only for stewards and administrators, and only if the Admin page allows them |
 | The assistant does not use open-mdm | Turn it on in the chat. In Claude use **+ → Connectors**, in ChatGPT and Gemini type `@`. It also helps to mention Open MDM in the question |
 | It worked before and now asks to sign in | The connection was removed, was not used for 30 days, or you have not signed in to open-mdm for 30 days. Sign in there and connect it again |
 
@@ -248,7 +282,7 @@ The log of open-mdm has a line for every refused request, with the reason:
 | Protected resource | `/.well-known/oauth-protected-resource/mcp` (RFC 9728) |
 | Authorization server | `/.well-known/oauth-authorization-server` (RFC 8414). The code flow with PKCE (`S256`), `resource` (RFC 8707) and `iss` (RFC 9207) |
 | Clients | A client ID metadata document, dynamic registration at `/oauth/register`, or an app that an administrator has added |
-| Scopes | `mdm.read`, `mdm.write` |
+| Scopes | `mdm.read`, `mdm.write` for changes, `mdm.setup` for integrations |
 | Tokens | Access tokens are valid for 1 hour and refresh tokens for 30 days. Refresh tokens change with each use, except for Gemini and for apps with a secret. `/oauth/revoke` ends a connection |
 
 Known assistants are recognized by their redirect URI only, because every app can
@@ -264,13 +298,18 @@ claim any name and any client ID:
 If a vendor changes its address, add it under **Other apps** until there is an
 update, or change the list in [oauth.go](../internal/oauth/oauth.go).
 
-| Tool | Role | Changes something |
-| --- | --- | --- |
-| `get_my_profile`, `list_domains`, `search`, `fetch`, `list_records`, `lookup_record`, `list_duplicates`, `get_quality`, `get_reference_data` | Viewer | |
-| `list_jobs`, `list_refused_rows` | Steward | |
-| `decide_duplicate`, `split_record`, `correct_value`, `remove_correction`, `map_codes` | Steward | Yes |
-| `list_audit_log` | Administrator | |
+| Tool | Role | Scope | Changes something |
+| --- | --- | --- | --- |
+| `get_my_profile`, `list_domains`, `search`, `fetch`, `list_records`, `lookup_record`, `list_duplicates`, `get_quality`, `get_reference_data`, `get_integration_guide`, `get_domain`, `list_sources`, `list_changes` | Viewer | `mdm.read` | |
+| `list_jobs`, `list_refused_rows`, `get_job` | Steward | `mdm.read` | |
+| `list_audit_log` | Administrator | `mdm.read` | |
+| `decide_duplicate`, `split_record`, `correct_value`, `remove_correction`, `map_codes` | Steward | `mdm.write` | Yes |
+| `check_records` | Steward | `mdm.setup` | |
+| `load_records`, `save_code_list` | Steward | `mdm.setup` | Yes |
+| `preview_domain`, `list_api_keys`, `list_webhooks` | Administrator | `mdm.setup` | |
+| `save_domain`, `delete_source_record`, `create_api_key`, `revoke_api_key`, `add_webhook`, `test_webhook`, `set_webhook`, `delete_webhook` | Administrator | `mdm.setup` | Yes |
 
-The tools are in [tools.go](../internal/api/tools.go). A system that works for no
+The tools are in [tools.go](../internal/api/tools.go) and
+[integration.go](../internal/api/integration.go). A system that works for no
 particular person, such as a nightly job, should use an API key and the
 [HTTP API](integration.md) instead.

@@ -94,6 +94,7 @@ const exact: Record<string, string> = {
   assistant: 'trợ lý',
   assistants: 'các trợ lý',
   changes: 'được thay đổi',
+  setup: 'được thiết lập tích hợp',
   app: 'ứng dụng',
   records: 'số bản ghi',
   sources: 'nguồn',

@@ -55,6 +55,13 @@ func (s *Store) Changes(ctx context.Context, entityType string, after int64, lim
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Event])
 }
 
+// LastPosition is the end of the feed, or 0 while nothing has changed.
+func (s *Store) LastPosition(ctx context.Context) (int64, error) {
+	var last int64
+	err := s.pool.QueryRow(ctx, `SELECT coalesce(max(position), 0) FROM changes`).Scan(&last)
+	return last, err
+}
+
 type Webhook struct {
 	ID        int64     `json:"id"`
 	URL       string    `json:"url"`
@@ -85,6 +92,12 @@ func (s *Store) AddWebhook(ctx context.Context, url, secret, actor string) (int6
 		return 0, err
 	}
 	return id, audit(ctx, s.pool, actor, "add webhook", "", "", map[string]any{"webhook": id})
+}
+
+// WebhookTarget returns what is needed to send something to a webhook.
+func (s *Store) WebhookTarget(ctx context.Context, id int64) (url, secret string, err error) {
+	err = s.pool.QueryRow(ctx, `SELECT url, secret FROM webhooks WHERE id = $1`, id).Scan(&url, &secret)
+	return url, secret, missing(err)
 }
 
 func (s *Store) SetWebhookActive(ctx context.Context, id int64, active bool, actor string) error {

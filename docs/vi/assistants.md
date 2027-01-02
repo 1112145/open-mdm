@@ -17,13 +17,15 @@ Trợ lý dùng tài khoản của người đã kết nối nó. Trợ lý th�
 
 | Vai trò | Trợ lý làm được |
 | --- | --- |
-| Người xem | Tìm và đọc bản ghi chuẩn cùng nguồn và lịch sử, các cặp nghi trùng, chất lượng so khớp và danh mục mã |
+| Người xem | Tìm và đọc bản ghi chuẩn cùng nguồn, lịch sử và các thay đổi, các cặp nghi trùng, chất lượng so khớp, miền dữ liệu và danh mục mã, và chỉ cách [kết nối hệ thống khác](#kết-nối-hệ-thống-khác) |
 | Người duyệt | Thêm: xem các lần nạp và những dòng bị từ chối |
 | Người duyệt, nếu cho phép thay đổi | Thêm: quyết định các cặp nghi trùng, tách bản ghi, sửa giá trị chuẩn và ánh xạ mã |
+| Người duyệt, nếu cho phép thiết lập tích hợp | Thêm: kiểm tra và nạp bản ghi, thêm danh mục mã |
 | Quản trị viên | Thêm: đọc nhật ký thao tác |
+| Quản trị viên, nếu cho phép thiết lập tích hợp | Thêm: tạo và đổi miền dữ liệu, xoá bản ghi nguồn, quản lý khoá API và webhook |
 
-Không trợ lý nào nạp, xoá, xuất hay xoá sạch bản ghi được, đổi được mô hình, gán
-nhãn cho báo cáo chất lượng, hay quản lý được người dùng, khoá và webhook.
+Không trợ lý nào xuất hay xoá sạch bản ghi, gán nhãn cho báo cáo chất lượng, hay
+quản lý được người dùng.
 
 Quyết định của trợ lý có giá trị như quyết định của chính người đó. Lịch sử bản
 ghi ghi tên cả hai, ví dụ "lan@example.com (qua Claude)", và lần gộp nào sai vẫn
@@ -39,8 +41,9 @@ người, nên trước hết phải thiết lập [đăng nhập](deployment.md
 3. Đánh dấu các trợ lý được phép kết nối.
    - **Claude**, **ChatGPT** và **Gemini** là dịch vụ của Anthropic, OpenAI và Google.
    - **Ứng dụng trên máy tính** dành cho các chương trình như Claude Code và Gemini CLI. open-mdm không phân biệt được các chương trình này, nên chỉ đánh dấu khi thật sự cần.
-4. Quyết định về mục **Cho phép trợ lý thay đổi**. Nếu tắt, trợ lý chỉ được đọc. Nếu bật, mỗi người duyệt vẫn tự chọn lại lúc kết nối.
-5. Bấm **Lưu**. Địa chỉ dành cho trợ lý hiện ra bên dưới, ví dụ `https://mdm.example.com/mcp`.
+4. Quyết định về mục **Cho phép trợ lý thay đổi**. Nếu bật, người duyệt có thể cho trợ lý quyết định các cặp nghi trùng và sửa bản ghi.
+5. Quyết định về mục **Cho phép trợ lý thiết lập tích hợp**. Mục này dành cho lúc bạn đang [kết nối hệ thống khác](#kết-nối-hệ-thống-khác). Nếu tắt cả hai mục, trợ lý chỉ được đọc. Nếu bật, mỗi người vẫn tự chọn lại lúc kết nối.
+6. Bấm **Lưu**. Địa chỉ dành cho trợ lý hiện ra bên dưới, ví dụ `https://mdm.example.com/mcp`.
 
 ### Máy chủ cần có
 
@@ -165,7 +168,7 @@ Với sản phẩm này, Google cần client ID và mã bí mật.
    | Authorization URL | `https://mdm.example.com/oauth/authorize` |
    | Token URL | `https://mdm.example.com/oauth/token` |
    | Client ID và Client Secret | Như open-mdm hiển thị |
-   | Scopes | `mdm.read mdm.write`, hoặc chỉ `mdm.read` |
+   | Scopes | `mdm.read`, thêm `mdm.write` và `mdm.setup` nếu bạn cho phép |
    | Enable PKCE Support | Bật |
 
 5. Chọn **Verify Auth**, đăng nhập open-mdm và bấm **Cho phép**. Sau đó chọn **Continue**, nhập vị trí và tên, rồi chọn **Create**.
@@ -209,12 +212,43 @@ npx @modelcontextprotocol/inspector
 Chọn **Add Servers → Add manually**, chọn kiểu kết nối **Streamable HTTP**, nhập
 địa chỉ rồi bật kết nối.
 
+## Kết nối hệ thống khác
+
+Trợ lý làm được phần lớn công việc khi kết nối CRM, cửa hàng trực tuyến hay ERP.
+Trợ lý đọc miền dữ liệu của bạn và [hướng dẫn tích hợp](integration.md), kiểm tra
+thử bản ghi và tạo quyền truy cập. Trợ lý biết viết mã, như Claude Code, còn viết
+được luôn chương trình gửi bản ghi.
+
+1. Ở trang **Quản trị**, quản trị viên đánh dấu **Cho phép trợ lý thiết lập tích hợp** rồi lưu.
+2. Kết nối trợ lý, hoặc ngắt rồi kết nối lại. Ở trang xin quyền, đánh dấu **Cho phép cả thiết lập tích hợp**.
+3. Mô tả hệ thống: "CRM của chúng tôi cần gửi khách hàng sang Open MDM. Đây là ba bản ghi của nó. Hãy kiểm tra xem có khớp không."
+4. Xem kết quả kiểm tra. Lúc này chưa có gì được lưu. Nếu có giá trị bị từ chối hoặc thiếu thuộc tính, hãy quyết định sửa bản ghi hay sửa miền dữ liệu.
+5. Cho trợ lý tạo những thứ cần thiết, ví dụ khoá chỉ được gửi bản ghi của nguồn `crm`, hoặc webhook để nhận thay đổi.
+6. Khi những bản ghi đầu tiên đã tới, hãy hỏi "Những hệ thống nào đã gửi bản ghi, và có giá trị nào bị từ chối không?"
+7. Tắt lại **Cho phép trợ lý thiết lập tích hợp**. Quyền này dừng ngay với mọi người. Khoá và webhook vẫn chạy tiếp.
+
+| Bạn muốn | Công cụ |
+| --- | --- |
+| Biết cần gửi gì, gửi thế nào | `get_integration_guide`, `get_domain`, `get_reference_data` |
+| Thử bản ghi mà không lưu, hoặc xem một đối tượng đã có chưa | `check_records` |
+| Nạp vài bản ghi, hoặc bỏ bản ghi thử | `load_records`, `delete_source_record` |
+| Thêm thuộc tính, quy tắc hoặc cả một miền dữ liệu | `preview_domain`, `save_domain` |
+| Chuyển đổi mã của hệ thống kia | `save_code_list`, `map_codes` |
+| Cho một hệ thống gửi hoặc đọc bản ghi | `create_api_key`, `list_api_keys`, `revoke_api_key` |
+| Gửi thay đổi sang một hệ thống | `add_webhook`, `test_webhook`, `list_webhooks`, `set_webhook`, `delete_webhook` |
+| Xem đã chạy đúng chưa | `list_sources`, `list_changes`, `list_jobs`, `get_job`, `list_refused_rows` |
+
+Mỗi lần trợ lý nạp được tối đa 200 bản ghi. Nhiều hơn thì dùng
+[API HTTP](integration.md) hoặc tải tệp CSV lên.
+
 ## Bảo mật và riêng tư
 
 - **Nội dung trợ lý đọc được sẽ rời khỏi máy chủ của bạn.** Nội dung đó gửi tới công ty cung cấp trợ lý, theo điều khoản tài khoản của người dùng ở đó. Bản ghi chuẩn chứa tên, số điện thoại, địa chỉ và mọi thứ các nguồn gửi tới. Trước khi bật, hãy kiểm tra xem điều này có đúng quy định của đơn vị và pháp luật không, và có cần dùng tài khoản doanh nghiệp của trợ lý không.
 - **Mỗi người tự quyết định.** open-mdm luôn hỏi, cho thấy ứng dụng nào đang yêu cầu và với tài khoản nào, và chỉ gửi quyền tới địa chỉ đã biết của trợ lý đó.
 - **Người lạ có thể gửi một liên kết xin quyền.** Chỉ bấm **Cho phép** ngay sau khi chính mình bắt đầu kết nối. Trang xin quyền cũng nhắc điều này.
-- **Bản ghi có thể chứa lời điều khiển trợ lý.** Một khách hàng có thể gõ vào biểu mẫu nội dung nhằm đánh lừa trợ lý. Vì vậy trợ lý không được xuất, xoá sạch hay quản lý gì, và mọi thay đổi đều được ghi kèm tên trợ lý. Lần gộp nào sai thì tách lại được, giá trị đã sửa thì bỏ được, nhưng cặp đã để riêng hoặc đã tách sẽ không tự quay lại. Muốn chắc hơn, hãy tắt **Cho phép trợ lý thay đổi**.
+- **Bản ghi có thể chứa lời điều khiển trợ lý.** Một khách hàng có thể gõ vào biểu mẫu nội dung nhằm đánh lừa trợ lý. Vì vậy trợ lý không được xuất hay xoá sạch bản ghi, không được quản lý người dùng, và mọi thay đổi đều được ghi kèm tên trợ lý. Lần gộp nào sai thì tách lại được, giá trị đã sửa thì bỏ được, nhưng cặp đã để riêng hoặc đã tách sẽ không tự quay lại. Muốn chắc hơn, hãy tắt **Cho phép trợ lý thay đổi**.
+- **Thiết lập tích hợp là quyền mạnh nhất.** Webhook gửi mọi thay đổi về sau tới một địa chỉ, còn khoá để đọc thì mở toàn bộ bản ghi chuẩn, và cả hai vẫn chạy sau khi đã ngắt trợ lý. Vì vậy chỉ bật khi đang kết nối một hệ thống, để trợ lý hỏi lại trước mỗi công cụ này, và so địa chỉ cùng quyền truy cập với điều bạn muốn. Trang Quản trị liệt kê mọi khoá và webhook.
+- **Khoá và mã bí mật mới nằm trong cuộc trò chuyện.** Trợ lý phải đọc chúng thì mới chuyển tiếp được, nên công ty cung cấp trợ lý cũng nhận được. Nếu không chấp nhận điều đó, hãy tự tạo ở trang Quản trị.
 - **Kết nối kết thúc** khi người dùng ngắt hoặc mất vai trò, sau 30 ngày không dùng, và sau 30 ngày kể từ lần cuối người đó đăng nhập vào open-mdm. Nhờ vậy, người đã bị gỡ khỏi dịch vụ đăng nhập cũng mất trợ lý, chậm nhất sau 30 ngày; muốn dừng ngay, đặt vai trò của họ thành "Không có quyền". Khi quản trị viên tắt một trợ lý ở trang Quản trị, mọi kết nối của trợ lý đó dừng ngay.
 - **Nhật ký thao tác** cho biết ai đã kết nối trợ lý nào và mọi thay đổi do trợ lý thực hiện. Những gì trợ lý đọc thì không được ghi lại ở đó.
 - **Giới hạn** là 120 lần gọi mỗi phút cho mỗi người.
@@ -232,7 +266,7 @@ Chọn **Add Servers → Add manually**, chọn kiểu kết nối **Streamable 
 | Gemini: đăng nhập xong nhưng không thấy kết nối | Quay lại trang Gemini và chọn **Connect** lần thứ hai |
 | Gemini: "Session token is expired" | Làm lại từ đầu và hoàn tất trong 15 phút |
 | ChatGPT: thiếu công cụ mới, hoặc vẫn hiện công cụ cũ | Mở plugin và chọn **Refresh** |
-| "This connection may only read" | Ngắt kết nối ở trang **Trợ lý AI**, kết nối lại và đánh dấu **Cho phép cả thay đổi**. Lựa chọn này chỉ có với người duyệt và quản trị viên, và chỉ khi trang Quản trị cho phép thay đổi |
+| "This connection may not make changes" hoặc "may not set up integrations" | Ngắt kết nối ở trang **Trợ lý AI**, kết nối lại và đánh dấu **Cho phép cả thay đổi** hoặc **Cho phép cả thiết lập tích hợp**. Các lựa chọn này chỉ có với người duyệt và quản trị viên, và chỉ khi trang Quản trị cho phép |
 | Trợ lý không dùng tới open-mdm | Bật Open MDM trong cuộc trò chuyện. Với Claude dùng **+ → Connectors**, với ChatGPT và Gemini gõ `@`. Nhắc tên Open MDM trong câu hỏi cũng giúp trợ lý hiểu |
 | Trước đây dùng được, nay bị yêu cầu đăng nhập | Kết nối đã bị gỡ, 30 ngày không dùng, hoặc đã 30 ngày bạn không đăng nhập vào open-mdm. Hãy đăng nhập vào đó rồi kết nối lại |
 
@@ -247,7 +281,7 @@ Nhật ký chạy của open-mdm có một dòng cho mỗi yêu cầu bị từ 
 | Protected resource | `/.well-known/oauth-protected-resource/mcp` (RFC 9728) |
 | Authorization server | `/.well-known/oauth-authorization-server` (RFC 8414). Luồng mã với PKCE (`S256`), `resource` (RFC 8707) và `iss` (RFC 9207) |
 | Client | Client ID metadata document, đăng ký động tại `/oauth/register`, hoặc ứng dụng do quản trị viên thêm |
-| Scope | `mdm.read`, `mdm.write` |
+| Scope | `mdm.read`, `mdm.write` để thay đổi, `mdm.setup` để thiết lập tích hợp |
 | Token | Access token có hạn 1 giờ, refresh token có hạn 30 ngày. Refresh token đổi sau mỗi lần dùng, trừ Gemini và ứng dụng có mã bí mật. `/oauth/revoke` kết thúc kết nối |
 
 Các trợ lý được nhận ra chỉ qua redirect URI, vì ứng dụng nào cũng có thể tự nhận
@@ -263,13 +297,18 @@ bất kỳ tên và client ID nào:
 Nếu một hãng đổi địa chỉ, hãy thêm địa chỉ mới ở phần **Ứng dụng khác** trong lúc
 chờ bản cập nhật, hoặc sửa danh sách trong [oauth.go](../../internal/oauth/oauth.go).
 
-| Công cụ | Vai trò | Có thay đổi dữ liệu |
-| --- | --- | --- |
-| `get_my_profile`, `list_domains`, `search`, `fetch`, `list_records`, `lookup_record`, `list_duplicates`, `get_quality`, `get_reference_data` | Người xem | |
-| `list_jobs`, `list_refused_rows` | Người duyệt | |
-| `decide_duplicate`, `split_record`, `correct_value`, `remove_correction`, `map_codes` | Người duyệt | Có |
-| `list_audit_log` | Quản trị viên | |
+| Công cụ | Vai trò | Scope | Có thay đổi dữ liệu |
+| --- | --- | --- | --- |
+| `get_my_profile`, `list_domains`, `search`, `fetch`, `list_records`, `lookup_record`, `list_duplicates`, `get_quality`, `get_reference_data`, `get_integration_guide`, `get_domain`, `list_sources`, `list_changes` | Người xem | `mdm.read` | |
+| `list_jobs`, `list_refused_rows`, `get_job` | Người duyệt | `mdm.read` | |
+| `list_audit_log` | Quản trị viên | `mdm.read` | |
+| `decide_duplicate`, `split_record`, `correct_value`, `remove_correction`, `map_codes` | Người duyệt | `mdm.write` | Có |
+| `check_records` | Người duyệt | `mdm.setup` | |
+| `load_records`, `save_code_list` | Người duyệt | `mdm.setup` | Có |
+| `preview_domain`, `list_api_keys`, `list_webhooks` | Quản trị viên | `mdm.setup` | |
+| `save_domain`, `delete_source_record`, `create_api_key`, `revoke_api_key`, `add_webhook`, `test_webhook`, `set_webhook`, `delete_webhook` | Quản trị viên | `mdm.setup` | Có |
 
-Các công cụ nằm trong [tools.go](../../internal/api/tools.go). Hệ thống không làm
+Các công cụ nằm trong [tools.go](../../internal/api/tools.go) và
+[integration.go](../../internal/api/integration.go). Hệ thống không làm
 việc thay cho một người cụ thể, ví dụ tác vụ chạy hằng đêm, nên dùng khoá API và
 [API HTTP](integration.md).

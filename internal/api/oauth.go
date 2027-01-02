@@ -48,7 +48,7 @@ func (h *server) describeResource(w http.ResponseWriter, r *http.Request) {
 		"resource_name":            "Open MDM",
 		"authorization_servers":    []string{h.site},
 		"bearer_methods_supported": []string{"header"},
-		"scopes_supported":         strings.Fields(oauth.Scope(a.Write)),
+		"scopes_supported":         strings.Fields(oauth.Scope(a.Write, a.Setup)),
 	})
 }
 
@@ -66,7 +66,7 @@ func (h *server) describeServer(w http.ResponseWriter, r *http.Request) {
 		"revocation_endpoint":      h.site + "/oauth/revoke",
 		"response_types_supported": []string{"code"},
 		"grant_types_supported":    []string{"authorization_code", "refresh_token"},
-		"scopes_supported":         strings.Fields(oauth.Scope(a.Write)),
+		"scopes_supported":         strings.Fields(oauth.Scope(a.Write, a.Setup)),
 		// Assistants have no secret. The other two are for apps that an
 		// administrator has added.
 		"token_endpoint_auth_methods_supported":          []string{"none", "client_secret_post", "client_secret_basic"},
@@ -178,7 +178,9 @@ func (h *server) readRequest(w http.ResponseWriter, r *http.Request, query strin
 		writeError(w, http.StatusNotFound, "this assistant is turned off here")
 		return nil, false
 	}
-	q.Write = a.Write && who(r).Role >= auth.Steward && oauth.Writes(in.Get("scope"))
+	if scope := in.Get("scope"); who(r).Role >= auth.Steward {
+		q.Write, q.Setup = a.Write && oauth.Asks(scope, oauth.Write), a.Setup && oauth.Asks(scope, oauth.Setup)
+	}
 	method, resource := in.Get("code_challenge_method"), in.Get("resource")
 	switch {
 	case in.Get("response_type") != "code":
@@ -202,8 +204,9 @@ func (h *server) askPermission(w http.ResponseWriter, r *http.Request) {
 		Assistant string `json:"assistant"`
 		Host      string `json:"host"` // receives the answer
 		Write     bool   `json:"write"`
+		Setup     bool   `json:"setup"`
 		Redirect  string `json:"redirect"`
-	}{Assistant: q.Name, Write: q.Write}
+	}{Assistant: q.Name, Write: q.Write, Setup: q.Setup}
 	if to, err := url.Parse(q.RedirectURI); err == nil {
 		out.Host = to.Host
 	}
@@ -221,6 +224,7 @@ func (h *server) givePermission(w http.ResponseWriter, r *http.Request) {
 		Query string `json:"query"`
 		Allow bool   `json:"allow"`
 		Write bool   `json:"write"`
+		Setup bool   `json:"setup"`
 	}
 	if !readJSON(w, r, &body) {
 		return
@@ -236,7 +240,7 @@ func (h *server) givePermission(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]string{"redirect": h.answer(q, url.Values{"error": {q.problem}})})
 		return
 	}
-	q.Write = q.Write && body.Write
+	q.Write, q.Setup = q.Write && body.Write, q.Setup && body.Setup
 	code, err := h.store.Connect(r.Context(), who(r).UserID, q.Permission, who(r).Name)
 	reply(w, r, map[string]string{"redirect": h.answer(q, url.Values{"code": {code}})}, err)
 }
@@ -302,7 +306,7 @@ func (h *server) issueTokens(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 	default:
 		writeJSON(w, map[string]any{"access_token": t.Access, "token_type": "Bearer", "expires_in": int(oauth.AccessLife.Seconds()),
-			"refresh_token": t.Refresh, "scope": oauth.Scope(t.Write)})
+			"refresh_token": t.Refresh, "scope": oauth.Scope(t.Write, t.Setup)})
 	}
 }
 

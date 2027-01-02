@@ -324,6 +324,8 @@ export const vi = {
   'Your connections': 'Kết nối của bạn',
   'You have not connected an assistant.': 'Bạn chưa kết nối trợ lý nào.',
   'May read and make changes. Last used {time}': 'Được đọc và thay đổi. Dùng gần nhất {time}',
+  'May read and set up integrations. Last used {time}': 'Được đọc và thiết lập tích hợp. Dùng gần nhất {time}',
+  'May read, make changes and set up integrations. Last used {time}': 'Được đọc, thay đổi và thiết lập tích hợp. Dùng gần nhất {time}',
   'May only read. Last used {time}': 'Chỉ được đọc. Dùng gần nhất {time}',
   Disconnect: 'Ngắt kết nối',
   'Disconnect now': 'Ngắt ngay',
@@ -336,6 +338,8 @@ export const vi = {
   'Why were rows refused in the last load, and how do I fix them?': 'Vì sao có dòng bị từ chối trong lần nạp gần nhất, và sửa thế nào?',
   'Suggest a standard code for each code that has no mapping.': 'Đề xuất mã chuẩn cho từng mã chưa ánh xạ.',
   'Who corrected values this week?': 'Tuần này ai đã sửa giá trị?',
+  'Our CRM should send its customers here. Check these three records first, then tell me how to connect it.':
+    'CRM của chúng tôi cần gửi khách hàng sang đây. Hãy kiểm tra thử ba bản ghi này trước, rồi chỉ tôi cách kết nối.',
   'Assistants can make mistakes. Check important answers in the record itself.':
     'Trợ lý có thể sai. Với câu trả lời quan trọng, hãy kiểm tra lại trong chính bản ghi.',
 
@@ -356,8 +360,12 @@ export const vi = {
   'Let it make changes too': 'Cho phép cả thay đổi',
   'It can decide on duplicates, split records, correct golden values and map codes. The history shows your name with the assistant.':
     'Trợ lý có thể quyết định các cặp nghi trùng, tách bản ghi, sửa giá trị chuẩn và ánh xạ mã. Lịch sử ghi tên bạn kèm tên trợ lý.',
-  'It can never load, delete, export or erase records, or change models, people and keys.':
-    'Trợ lý không bao giờ nạp, xoá, xuất hay xoá sạch bản ghi được, cũng không đổi được mô hình, người dùng và khoá.',
+  'Let it set up integrations too': 'Cho phép cả thiết lập tích hợp',
+  'It can check and load records, add code lists, change domains, delete source records, and manage API keys and webhooks. New keys and secrets then appear in the chat.':
+    'Trợ lý có thể kiểm tra và nạp bản ghi, thêm danh mục mã, đổi miền dữ liệu, xoá bản ghi nguồn, và quản lý khoá API và webhook. Khoá và mã bí mật mới sẽ hiện trong cuộc trò chuyện.',
+  'It can check and load records, and add code lists.': 'Trợ lý có thể kiểm tra và nạp bản ghi, và thêm danh mục mã.',
+  'Tick this only while you connect another system.': 'Chỉ đánh dấu khi bạn đang kết nối một hệ thống khác.',
+  'It can never export or erase records, or manage people.': 'Trợ lý không bao giờ xuất hay xoá sạch bản ghi, cũng không quản lý được người dùng.',
   'This request comes from an app on this computer. We cannot tell which one it is.':
     'Yêu cầu này đến từ một ứng dụng trên máy tính này. Chúng tôi không biết đó là ứng dụng nào.',
   'Allow this only if you have just started to connect it yourself. The permission goes to {host}.':
@@ -387,6 +395,9 @@ export const vi = {
   'Let assistants make changes': 'Cho phép trợ lý thay đổi',
   'Stewards can then let an assistant decide on duplicates, split records, correct values and map codes. Each of them chooses this again when they connect. Without it, assistants only read.':
     'Khi bật, người duyệt có thể cho trợ lý quyết định các cặp nghi trùng, tách bản ghi, sửa giá trị và ánh xạ mã. Mỗi người tự chọn lại lúc kết nối. Nếu tắt, trợ lý chỉ được đọc.',
+  'Let assistants set up integrations': 'Cho phép trợ lý thiết lập tích hợp',
+  'Stewards can then let an assistant load records and add code lists. Administrators can also let it change domains, delete source records, and create API keys and webhooks, which open your data to other systems. Turn it on while you connect a system, and off again afterwards.':
+    'Khi bật, người duyệt có thể cho trợ lý nạp bản ghi và thêm danh mục mã. Quản trị viên còn có thể cho trợ lý đổi miền dữ liệu, xoá bản ghi nguồn, tạo khoá API và webhook, tức là mở dữ liệu cho hệ thống khác. Hãy bật trong lúc kết nối một hệ thống, xong thì tắt lại.',
   'What an assistant reads is sent to the company behind it. Golden records hold personal data, so check first that this fits your rules and the law.':
     'Những gì trợ lý đọc được gửi tới công ty cung cấp trợ lý. Bản ghi chuẩn chứa dữ liệu cá nhân, nên hãy kiểm tra trước xem điều này có đúng quy định của đơn vị và pháp luật không.',
   'Saved.': 'Đã lưu.',

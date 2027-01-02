@@ -126,7 +126,7 @@ The **Admin** page has five parts:
 - **People:** everyone who has signed in. Give them a role, or take it away with "No access", which works at once.
 - **API keys:** one for each system that connects. A key with a source may only load records of that source; a key without one may only read. The key is shown once.
 - **Webhooks:** addresses that receive every change. See the [integration guide](integration.md#webhooks).
-- **AI assistants:** which assistants people may connect, and whether these may make changes. It is off at first. See [Turn it on](assistants.md#turn-it-on).
+- **AI assistants:** which assistants people may connect, and whether these may make changes and set up integrations. It is off at first. See [Turn it on](assistants.md#turn-it-on).
 - **Audit log:** who did what and when. It never holds values of a record.
 
 Under each golden record an administrator also finds:

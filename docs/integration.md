@@ -7,7 +7,8 @@ mdm_...`. A key with a source may only load records of that source. A key
 without one may only read.
 
 For people who want to ask questions in Claude, ChatGPT or Gemini, see
-[AI assistants](assistants.md).
+[AI assistants](assistants.md). Such an assistant can also
+[do most of what this page describes](assistants.md#connect-another-system).
 
 ## Load records
 

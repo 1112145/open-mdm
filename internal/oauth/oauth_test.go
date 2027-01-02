@@ -100,11 +100,18 @@ func TestProof(t *testing.T) {
 }
 
 func TestScope(t *testing.T) {
-	for scope, want := range map[string]bool{
-		"": true, "mdm.read": false, "mdm.write": true, "mdm.read mdm.write": true, "openid email": true, "mdm.read offline_access": false,
+	for scope, want := range map[string][2]bool{
+		"": {true, true}, "mdm.read": {}, "mdm.write": {true, false}, "mdm.read mdm.write": {true, false}, "openid email": {true, true},
+		"mdm.read offline_access": {}, "mdm.read mdm.setup": {false, true}, "mdm.setup mdm.write": {true, true},
 	} {
-		if got := Writes(scope); got != want {
-			t.Errorf("scope %q asks to write: %v, want %v", scope, got, want)
+		if got := [2]bool{Asks(scope, Write), Asks(scope, Setup)}; got != want {
+			t.Errorf("scope %q asks to write and to set up: %v, want %v", scope, got, want)
+		}
+	}
+	for want, got := range map[string]string{"mdm.read": Scope(false, false), "mdm.read mdm.write": Scope(true, false),
+		"mdm.read mdm.setup": Scope(false, true), "mdm.read mdm.write mdm.setup": Scope(true, true)} {
+		if got != want {
+			t.Errorf("got %s, want %s", got, want)
 		}
 	}
 }

@@ -29,6 +29,8 @@ var Assistants = []string{Claude, ChatGPT, Gemini, Computer}
 const (
 	Read  = "mdm.read"
 	Write = "mdm.write"
+	// Setup is for loading records and connecting other systems.
+	Setup = "mdm.setup"
 )
 
 const (
@@ -100,18 +102,23 @@ func Proves(verifier, challenge string) bool {
 	return subtle.ConstantTimeCompare([]byte(base64.RawURLEncoding.EncodeToString(h[:])), []byte(challenge)) == 1
 }
 
-// Writes reports whether a request asks to change things too. One without a scope asks for
+// Asks reports whether a request is for this permission too. One without a scope asks for
 // everything.
-func Writes(scope string) bool {
+func Asks(scope, permission string) bool {
 	all := strings.Fields(scope)
-	return slices.Contains(all, Write) || !slices.Contains(all, Read)
+	ours := func(s string) bool { return s == Read || s == Write || s == Setup }
+	return slices.Contains(all, permission) || !slices.ContainsFunc(all, ours)
 }
 
-func Scope(write bool) string {
+func Scope(write, setup bool) string {
+	s := Read
 	if write {
-		return Read + " " + Write
+		s += " " + Write
 	}
-	return Read
+	if setup {
+		s += " " + Setup
+	}
+	return s
 }
 
 // Same compares two addresses of a site. Some assistants add a slash at the end.

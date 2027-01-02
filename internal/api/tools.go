@@ -28,10 +28,9 @@ const (
 
 type nothing struct{}
 
-// tools are everything that assistants can do. None of them loads, deletes,
-// exports or erases records, changes models or manages people, keys and
-// webhooks. Labelling pairs for the quality report is missing too, because it
-// measures the rules against the judgement of a person.
+// tools are everything that assistants can do. None of them exports or erases
+// records or manages people. Labelling pairs for the quality report is missing
+// too, because it measures the rules against the judgement of a person.
 func (h *server) tools() *mcp.Server {
 	b := newToolbox()
 	h.recordTools(b)
@@ -39,6 +38,7 @@ func (h *server) tools() *mcp.Server {
 	h.loadTools(b)
 	h.stewardTools(b)
 	h.adminTools(b)
+	h.integrationTools(b)
 	return b.mcp
 }
 

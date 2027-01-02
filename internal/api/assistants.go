@@ -37,16 +37,17 @@ func (h *server) getAssistants(w http.ResponseWriter, r *http.Request) {
 	for _, x := range a.Apps {
 		apps = append(apps, app{x, appClient(x.ID)})
 	}
-	writeJSON(w, map[string]any{"address": h.site, "allowed": a.Allowed, "write": a.Write, "apps": apps})
+	writeJSON(w, map[string]any{"address": h.site, "allowed": a.Allowed, "write": a.Write, "setup": a.Setup, "apps": apps})
 }
 
 func (h *server) setAssistants(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Allowed []string `json:"allowed"`
 		Write   bool     `json:"write"`
+		Setup   bool     `json:"setup"`
 	}
 	if readJSON(w, r, &body) {
-		done(w, r, h.store.SetAssistants(r.Context(), body.Allowed, body.Write, who(r).Name))
+		done(w, r, h.store.SetAssistants(r.Context(), body.Allowed, body.Write, body.Setup, who(r).Name))
 	}
 }
 

@@ -10,6 +10,7 @@ interface Connection {
   id: number
   assistant: string
   write: boolean
+  setup: boolean
   used_at: string
 }
 const { busy, error, run } = useTask()
@@ -26,13 +27,20 @@ const disconnect = (c: Connection) =>
     await load()
   })
 
+function may(c: Connection) {
+  const last = { time: time(c.used_at) }
+  if (c.write && c.setup) return t('May read, make changes and set up integrations. Last used {time}', last)
+  if (c.setup) return t('May read and set up integrations. Last used {time}', last)
+  return t(c.write ? 'May read and make changes. Last used {time}' : 'May only read. Last used {time}', last)
+}
+
 const questions = computed<Plain[]>(() => [
   'Who is the customer with the phone number 090 123 4567, and which systems know them?',
   'Show me the ten pairs that are most likely duplicates and explain each.',
   ...(isSteward.value
     ? (['Why were rows refused in the last load, and how do I fix them?', 'Suggest a standard code for each code that has no mapping.'] as const)
     : []),
-  ...(isAdmin.value ? (['Who corrected values this week?'] as const) : []),
+  ...(isAdmin.value ? (['Who corrected values this week?', 'Our CRM should send its customers here. Check these three records first, then tell me how to connect it.'] as const) : []),
 ])
 </script>
 
@@ -67,7 +75,7 @@ const questions = computed<Plain[]>(() => [
               <tr v-for="c in mine.items" :key="c.id">
                 <td>
                   <b>{{ assistantName(c.assistant) }}</b>
-                  <div class="quiet">{{ t(c.write ? 'May read and make changes. Last used {time}' : 'May only read. Last used {time}', { time: time(c.used_at) }) }}</div>
+                  <div class="quiet">{{ may(c) }}</div>
                 </td>
                 <td class="number nowrap">
                   <button v-if="asked !== c.id" class="link" @click="asked = c.id">{{ t('Disconnect') }}</button>

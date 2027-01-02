@@ -10,9 +10,10 @@ import { lang, t } from './i18n'
 const route = useRoute()
 const query = route.fullPath.slice('/allow?'.length)
 const { busy, error, run } = useTask()
-const ask = ref<{ assistant: string; host: string; write: boolean; redirect: string }>()
+const ask = ref<{ assistant: string; host: string; write: boolean; setup: boolean; redirect: string }>()
 const computer = computed(() => ask.value?.assistant === 'computer')
 const write = ref(false)
+const setup = ref(false)
 const leaving = ref(false)
 
 function leave(redirect: string) {
@@ -25,7 +26,7 @@ if (query)
     if (ask.value?.redirect) leave(ask.value.redirect)
   })
 const decide = (allow: boolean) =>
-  run(async () => leave((await api<{ redirect: string }>('POST', '/permission', { query, allow, write: write.value })).redirect))
+  run(async () => leave((await api<{ redirect: string }>('POST', '/permission', { query, allow, write: write.value, setup: setup.value })).redirect))
 </script>
 
 <template>
@@ -48,7 +49,18 @@ const decide = (allow: boolean) =>
         {{ t('It can decide on duplicates, split records, correct golden values and map codes. The history shows your name with the assistant.') }}
       </p>
     </div>
-    <p>{{ t('It can never load, delete, export or erase records, or change models, people and keys.') }}</p>
+    <div v-if="ask.setup">
+      <label class="tick"><input v-model="setup" type="checkbox" aria-describedby="setup-hint" /><b>{{ t('Let it set up integrations too') }}</b></label>
+      <p id="setup-hint" class="quiet">
+        {{
+          isAdmin
+            ? t('It can check and load records, add code lists, change domains, delete source records, and manage API keys and webhooks. New keys and secrets then appear in the chat.')
+            : t('It can check and load records, and add code lists.')
+        }}
+        {{ t('Tick this only while you connect another system.') }}
+      </p>
+    </div>
+    <p>{{ t('It can never export or erase records, or manage people.') }}</p>
     <p class="notice">
       <b v-if="computer">{{ t('This request comes from an app on this computer. We cannot tell which one it is.') }} </b>
       {{ t('Allow this only if you have just started to connect it yourself. The permission goes to {host}.', { host: ask.host }) }}

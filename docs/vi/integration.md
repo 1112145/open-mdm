@@ -7,6 +7,7 @@ Bearer mdm_...`. Khoá có ghi nguồn chỉ được nạp bản ghi của ngu�
 nguồn chỉ được đọc.
 
 Nếu muốn hỏi dữ liệu bằng Claude, ChatGPT hoặc Gemini, xem [Trợ lý AI](assistants.md).
+Trợ lý cũng [làm được phần lớn những việc trong trang này](assistants.md#kết-nối-hệ-thống-khác).
 
 ## Nạp bản ghi
 

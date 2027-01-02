@@ -125,7 +125,7 @@ Trang **Quản trị** có năm phần:
 - **Người dùng:** tất cả những ai đã đăng nhập. Cấp vai trò cho họ, hoặc thu lại bằng "Không có quyền"; thay đổi có hiệu lực ngay.
 - **Khoá API:** mỗi hệ thống kết nối dùng một khoá. Khoá có ghi nguồn chỉ được nạp bản ghi của nguồn đó; khoá không ghi nguồn chỉ được đọc. Khoá chỉ hiện một lần.
 - **Webhook:** các địa chỉ nhận mọi thay đổi. Xem [hướng dẫn tích hợp](integration.md#webhook).
-- **Trợ lý AI:** những trợ lý được phép kết nối, và trợ lý có được thay đổi hay không. Ban đầu mục này tắt. Xem [Bật tính năng](assistants.md#bật-tính-năng).
+- **Trợ lý AI:** những trợ lý được phép kết nối, và trợ lý có được thay đổi và thiết lập tích hợp hay không. Ban đầu mục này tắt. Xem [Bật tính năng](assistants.md#bật-tính-năng).
 - **Nhật ký thao tác:** ai làm gì, lúc nào. Nhật ký không bao giờ chứa giá trị của bản ghi.
 
 Trong mỗi bản ghi chuẩn, quản trị viên còn thấy:

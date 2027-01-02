@@ -10,6 +10,7 @@ interface Settings {
   address: string
   allowed: string[]
   write: boolean
+  setup: boolean
   apps: { id: number; name: string; client_id: string; redirect_uri: string; created_at: string }[]
 }
 // The audit log on the same page shows every change.
@@ -18,6 +19,7 @@ const { busy, error, run } = useTask()
 const settings = ref<Settings>()
 const allowed = ref<string[]>([])
 const write = ref(false)
+const setup = ref(false)
 const saved = ref(false)
 const name = ref('')
 const redirect = ref('')
@@ -35,6 +37,7 @@ async function load() {
   settings.value = await api<Settings>('GET', '/assistants')
   allowed.value = [...settings.value.allowed]
   write.value = settings.value.write
+  setup.value = settings.value.setup
 }
 void run(load)
 const change = (action: () => Promise<unknown>) =>
@@ -45,7 +48,7 @@ const change = (action: () => Promise<unknown>) =>
     emit('changed')
   })
 const save = async () => {
-  saved.value = await change(() => api('PUT', '/assistants', { allowed: allowed.value, write: write.value }))
+  saved.value = await change(() => api('PUT', '/assistants', { allowed: allowed.value, write: write.value, setup: setup.value }))
 }
 const add = () =>
   change(async () => {
@@ -75,6 +78,10 @@ const add = () =>
         <p id="hint-write" class="hint">
           {{ t('Stewards can then let an assistant decide on duplicates, split records, correct values and map codes. Each of them chooses this again when they connect. Without it, assistants only read.') }}
         </p>
+        <label class="tick"><input v-model="setup" type="checkbox" aria-describedby="hint-setup" /><b>{{ t('Let assistants set up integrations') }}</b></label>
+        <p id="hint-setup" class="hint">
+          {{ t('Stewards can then let an assistant load records and add code lists. Administrators can also let it change domains, delete source records, and create API keys and webhooks, which open your data to other systems. Turn it on while you connect a system, and off again afterwards.') }}
+        </p>
         <p class="notice">
           {{ t('What an assistant reads is sent to the company behind it. Golden records hold personal data, so check first that this fits your rules and the law.') }}
         </p>
@@ -92,7 +99,7 @@ const add = () =>
           <CopyField :label="t('Client secret')" :value="made.secret" />
           <CopyField :label="t('Authorization URL')" :value="`${settings.address}/oauth/authorize`" />
           <CopyField :label="t('Token URL')" :value="`${settings.address}/oauth/token`" />
-          <CopyField :label="t('Scopes')" :value="settings.write ? 'mdm.read mdm.write' : 'mdm.read'" />
+          <CopyField :label="t('Scopes')" :value="['mdm.read', settings.write && 'mdm.write', settings.setup && 'mdm.setup'].filter(Boolean).join(' ')" />
           <button class="plain small" @click="made = undefined">{{ t('I have copied it') }}</button>
         </div>
         <div v-if="settings.apps.length" class="scroll">

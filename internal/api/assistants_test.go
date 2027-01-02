@@ -82,6 +82,12 @@ func (p person) allow(write bool, names ...string) {
 	p.ask("PUT", "/api/v1/assistants", quote(map[string]any{"allowed": names, "write": write}), 204)
 }
 
+// allowSetup lets assistants also set up integrations.
+func (p person) allowSetup(names ...string) {
+	p.t.Helper()
+	p.ask("PUT", "/api/v1/assistants", quote(map[string]any{"allowed": names, "write": true, "setup": true}), 204)
+}
+
 // assistant behaves like Claude, ChatGPT or Gemini on the other side of the
 // internet.
 type assistant struct {
@@ -105,9 +111,9 @@ func (as *assistant) request(change ...string) url.Values {
 }
 
 // decide lets a person answer the request. It returns what the assistant hears.
-func (as *assistant) decide(p person, request url.Values, allow, write bool) url.Values {
+func (as *assistant) decide(p person, request url.Values, allow, write bool, setup ...bool) url.Values {
 	as.t.Helper()
-	to := parse[struct{ Redirect string }](as.t, p.ask("POST", "/api/v1/permission", quote(map[string]any{"query": request.Encode(), "allow": allow, "write": write}), 200)).Redirect
+	to := parse[struct{ Redirect string }](as.t, p.ask("POST", "/api/v1/permission", quote(map[string]any{"query": request.Encode(), "allow": allow, "write": write, "setup": slices.Contains(setup, true)}), 200)).Redirect
 	u, err := url.Parse(to)
 	if err != nil || !strings.HasPrefix(to, as.callback+"?") {
 		as.t.Fatalf("the answer goes to %s", to)
@@ -166,10 +172,10 @@ func (as *assistant) renew(token string) (int, string) {
 }
 
 // connect goes through all the steps of a new connection.
-func (p person) connect(name, callback string, write bool) *assistant {
+func (p person) connect(name, callback string, write bool, setup ...bool) *assistant {
 	p.t.Helper()
 	as := &assistant{client: p.client, id: name, callback: callback}
-	if status, why := as.exchange(as.decide(p, as.request(), true, write).Get("code")); status != 200 {
+	if status, why := as.exchange(as.decide(p, as.request("scope", "mdm.read mdm.write mdm.setup"), true, write, setup...).Get("code")); status != 200 {
 		p.t.Fatalf("no tokens: %d %s", status, why)
 	}
 	return as
@@ -247,7 +253,7 @@ func TestAssistantsAreOffAtFirst(t *testing.T) {
 
 	contains(t, admin.ask("PUT", "/api/v1/assistants", `{"allowed":["claude","skynet"]}`, 422), `unknown assistant \"skynet\"`)
 	admin.allow(true, "gemini", "claude", "claude")
-	if got, want := admin.ask("GET", "/api/v1/assistants", "", 200), `{"address":"http://mdm.test","allowed":["claude","gemini"],"apps":[],"write":true}`; got != want {
+	if got, want := admin.ask("GET", "/api/v1/assistants", "", 200), `{"address":"http://mdm.test","allowed":["claude","gemini"],"apps":[],"setup":false,"write":true}`; got != want {
 		t.Errorf("got %s, want %s", got, want)
 	}
 	contains(t, c.person("viewer").ask("GET", "/api/v1/my/assistants", "", 200), `"address":"http://mdm.test/mcp"`)
@@ -326,7 +332,7 @@ func TestConnectAnAssistant(t *testing.T) {
 	question := "/api/v1/permission?" + as.request().Encode()
 	person{client: c}.ask("GET", question, "", 401)
 	c.person("").ask("GET", question, "", 403)
-	if got, want := viewer.ask("GET", question, "", 200), `{"assistant":"claude","host":"claude.ai","write":false,"redirect":""}`; got != want {
+	if got, want := viewer.ask("GET", question, "", 200), `{"assistant":"claude","host":"claude.ai","write":false,"setup":false,"redirect":""}`; got != want {
 		t.Errorf("got  %s\nwant %s", got, want)
 	}
 	contains(t, c.person("steward").ask("GET", question, "", 200), `"write":true`)
@@ -465,21 +471,28 @@ func TestAppsWithSecret(t *testing.T) {
 // Each kind of person sees other tools, also with the official client.
 func TestToolsOfEachPerson(t *testing.T) {
 	c, admin := assistantClient(t, true)
-	view := []string{"fetch", "get_my_profile", "get_quality", "get_reference_data", "list_domains", "list_duplicates", "list_records", "lookup_record", "search"}
-	reads := append([]string{"list_jobs", "list_refused_rows"}, view...)
+	view := []string{"fetch", "get_domain", "get_integration_guide", "get_my_profile", "get_quality", "get_reference_data", "list_changes",
+		"list_domains", "list_duplicates", "list_records", "list_sources", "lookup_record", "search"}
+	reads := append([]string{"get_job", "list_jobs", "list_refused_rows"}, view...)
 	writes := []string{"correct_value", "decide_duplicate", "map_codes", "remove_correction", "split_record"}
+	send := []string{"check_records", "load_records", "save_code_list"}
+	connect := append([]string{"add_webhook", "create_api_key", "delete_source_record", "delete_webhook", "list_api_keys", "list_webhooks",
+		"preview_domain", "revoke_api_key", "save_domain", "set_webhook", "test_webhook"}, send...)
+	admin.allowSetup(oauth.Assistants...)
 	viewer, steward := c.person("viewer"), c.person("steward")
 	for _, test := range []struct {
-		who   person
-		write bool
-		want  []string
+		who          person
+		write, setup bool
+		want         []string
 	}{
-		{viewer, true, view},
-		{steward, false, reads},
-		{steward, true, slices.Concat(reads, writes)},
-		{admin, true, slices.Concat(reads, writes, []string{"list_audit_log"})},
+		{viewer, true, true, view},
+		{steward, false, false, reads},
+		{steward, true, false, slices.Concat(reads, writes)},
+		{steward, false, true, slices.Concat(reads, send)},
+		{admin, true, false, slices.Concat(reads, writes, []string{"list_audit_log"})},
+		{admin, true, true, slices.Concat(reads, writes, connect, []string{"list_audit_log"})},
 	} {
-		as := test.who.connect("claude", claudeCallback, test.write)
+		as := test.who.connect("claude", claudeCallback, test.write, test.setup)
 		slices.Sort(test.want)
 		session, err := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil).Connect(context.Background(),
 			&mcp.StreamableClientTransport{Endpoint: site + "/mcp", HTTPClient: &http.Client{Transport: as}, DisableStandaloneSSE: true}, nil)
@@ -512,19 +525,27 @@ func TestToolsOfEachPerson(t *testing.T) {
 	}
 
 	// What is not in the list does not work either.
-	as := viewer.connect("claude", claudeCallback, true)
-	for _, name := range append(writes, "list_jobs", "list_audit_log") {
+	as := viewer.connect("claude", claudeCallback, true, true)
+	for _, name := range slices.Concat(writes, connect, []string{"list_jobs", "list_audit_log"}) {
 		as.refuses("may not do that", name, args{})
 	}
+	as = steward.connect("claude", claudeCallback, true, true)
+	as.refuses("may not do that", "create_api_key", args{"name": "x", "access": "read"})
+	as = admin.connect("claude", claudeCallback, true)
+	for _, name := range connect {
+		as.refuses("may not set up integrations", name, args{})
+	}
 	as = steward.connect("claude", claudeCallback, false)
-	as.refuses("may only read", "split_record", args{"source_record_id": 1})
+	as.refuses("may not make changes", "split_record", args{"source_record_id": 1})
 	contains(t, as.call(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"drop_table"}}`).Body.String(), "unknown tool")
 
 	// Turning changes off also stops the connections that had them.
 	as = steward.connect("claude", claudeCallback, true)
 	as.refuses("nothing with this ID", "split_record", args{"source_record_id": 1})
 	admin.allow(false, oauth.Claude)
-	as.refuses("may only read", "split_record", args{"source_record_id": 1})
+	as.refuses("may not make changes", "split_record", args{"source_record_id": 1})
+	as = admin.connect("claude", claudeCallback, true, true)
+	as.refuses("may not set up integrations", "list_api_keys", args{})
 	admin.allow(true, oauth.Gemini)
 	if as.status() != 401 {
 		t.Error("an assistant that was turned off still works")
@@ -546,7 +567,8 @@ func (as *assistant) RoundTrip(r *http.Request) (*http.Response, error) {
 // Gemini refuses tools whose descriptions have references or lists of types.
 func TestToolDescriptions(t *testing.T) {
 	_, admin := assistantClient(t, true)
-	as := admin.connect("gemini", geminiCallback, true)
+	admin.allowSetup(oauth.Gemini)
+	as := admin.connect("gemini", geminiCallback, true, true)
 	hello := parse[struct {
 		Result struct {
 			ProtocolVersion, Instructions string
@@ -565,7 +587,14 @@ func TestToolDescriptions(t *testing.T) {
 			t.Errorf("the descriptions have %s", bad)
 		}
 	}
-	for _, tool := range parse[struct{ Result mcp.ListToolsResult }](t, w.Body.String()).Result.Tools {
+	setup := []string{"add_webhook", "create_api_key", "delete_source_record", "delete_webhook", "load_records", "revoke_api_key", "save_code_list",
+		"save_domain", "set_webhook", "test_webhook"}
+	look := []string{"check_records", "list_api_keys", "list_webhooks", "preview_domain"}
+	tools := parse[struct{ Result mcp.ListToolsResult }](t, w.Body.String()).Result.Tools
+	if len(tools) != 36 {
+		t.Errorf("%d tools", len(tools))
+	}
+	for _, tool := range tools {
 		schema, _ := tool.InputSchema.(map[string]any)
 		if _, ok := schema["properties"].(map[string]any); !ok || schema["type"] != "object" {
 			t.Errorf("%s has the parameters %v", tool.Name, schema)
@@ -573,13 +602,41 @@ func TestToolDescriptions(t *testing.T) {
 		if tool.Title == "" || tool.Annotations == nil || tool.Annotations.DestructiveHint == nil || len(tool.Name) > 64 || len(tool.Description) > 1024 {
 			t.Errorf("%s is not described", tool.Name)
 		}
+		simple(t, tool.Name, schema)
+		scope := "mdm.read"
 		write := slices.Contains([]string{"correct_value", "decide_duplicate", "map_codes", "remove_correction", "split_record"}, tool.Name)
+		if write {
+			scope = "mdm.write"
+		}
+		if slices.Contains(setup, tool.Name) || slices.Contains(look, tool.Name) {
+			scope, write = "mdm.setup", !slices.Contains(look, tool.Name)
+		}
 		if tool.Annotations.ReadOnlyHint == write || *tool.Annotations.DestructiveHint != write {
 			t.Errorf("%s has the wrong hints", tool.Name)
 		}
-		if scope, want := fmt.Sprint(tool.Meta["securitySchemes"]), fmt.Sprintf("[map[scopes:[%s] type:oauth2]]", map[bool]string{false: "mdm.read", true: "mdm.write"}[write]); scope != want {
-			t.Errorf("%s needs %s", tool.Name, scope)
+		if got, want := fmt.Sprint(tool.Meta["securitySchemes"]), fmt.Sprintf("[map[scopes:[%s] type:oauth2]]", scope); got != want {
+			t.Errorf("%s needs %s, want %s", tool.Name, got, want)
 		}
+	}
+}
+
+// simple checks that the names of all fields are known. Gemini does not
+// understand objects with free names.
+func simple(t *testing.T, name string, schema map[string]any) {
+	t.Helper()
+	if schema["type"] == "object" && schema["additionalProperties"] != false {
+		t.Errorf("%s has an object with free names: %v", name, schema)
+	}
+	if items, ok := schema["items"].(map[string]any); ok {
+		simple(t, name, items)
+	}
+	fields, _ := schema["properties"].(map[string]any)
+	for field, s := range fields {
+		s := s.(map[string]any)
+		if s["description"] == nil {
+			t.Errorf("%s: %s is not described", name, field)
+		}
+		simple(t, name+"."+field, s)
 	}
 }
 
